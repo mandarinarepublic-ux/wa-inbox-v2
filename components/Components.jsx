@@ -480,10 +480,14 @@ function MediaContent({ tipo, mediaUrl, mediaId, nombre = '', mensajeId = '', tr
   const [fallo, setFallo] = useState(false)
 
   // Acepta tipos en inglés (Make/legacy) y español (webhook directo de Meta).
-  const isImage    = ['image', 'imagen', 'sticker'].includes(t) || !!url.match(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i)
-  const isAudio    = t === 'audio' || !!url.match(/\.(ogg|mp3|aac|m4a|opus)(\?|$)/i)
-  const isVideo    = t === 'video' || !!url.match(/\.(mp4|mov|webm)(\?|$)/i)
-  const isDocument = ['document', 'documento'].includes(t) || !!url.match(/\.(pdf|doc|docx|xls|xlsx)(\?|$)/i)
+  // El TIPO declarado manda sobre la extensión del enlace: /api/upload-foto guarda
+  // todo con nombre .jpg, también los PDF (hojas de pedido). Si la extensión
+  // ganaba, un documento se pintaba como foto rota y no se veía (30-nov-2026).
+  const tipoDoc    = ['document', 'documento'].includes(t)
+  const isImage    = !tipoDoc && (['image', 'imagen', 'sticker'].includes(t) || !!url.match(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i))
+  const isAudio    = !tipoDoc && (t === 'audio' || !!url.match(/\.(ogg|mp3|aac|m4a|opus)(\?|$)/i))
+  const isVideo    = !tipoDoc && (t === 'video' || !!url.match(/\.(mp4|mov|webm)(\?|$)/i))
+  const isDocument = tipoDoc || !!url.match(/\.(pdf|doc|docx|xls|xlsx)(\?|$)/i)
 
   // Una foto que ya no existe en ningún lado se DICE, no se esconde: una burbuja
   // vacía parece un mensaje sin contenido y hace dudar de si el cliente mandó algo.
@@ -557,8 +561,12 @@ function MediaContent({ tipo, mediaUrl, mediaId, nombre = '', mensajeId = '', tr
 
   // Se DESCARGA con el nombre que puso el cliente: abrir la URL tal cual bajaba
   // un `wamid….bin` que Illustrator/Photoshop no reconocen (lib/descarga.js).
+  // Si el "nombre" es el texto del mensaje (no trae extensión), forzar la
+  // descarga con ese nombre deja un archivo sin .pdf que no abre: mejor abrirlo
+  // en pestaña nueva, donde el navegador lo muestra por su tipo real.
+  const nombreConExt = /\.[a-z0-9]{2,5}$/i.test(String(nombre || '').trim())
   if (has && isDocument) return (
-    <a href={urlDeDescarga(src, nombre)} download={nombreDeDescarga(nombre) || true} target="_blank" rel="noreferrer" title="Descargar" style={{
+    <a href={nombreConExt ? urlDeDescarga(src, nombre) : src} download={nombreConExt ? (nombreDeDescarga(nombre) || true) : undefined} target="_blank" rel="noreferrer" title={nombreConExt ? 'Descargar' : 'Abrir documento'} style={{
       display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6,
       background: 'rgba(99,102,241,.1)', border: '1px solid rgba(99,102,241,.2)',
       borderRadius: 10, padding: '10px 14px', textDecoration: 'none',
