@@ -1083,14 +1083,30 @@ export function AvisoInterno({ msg }) {
         <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', opacity: .75, marginBottom: 4 }}>
           Aviso interno · el cliente no lo ve
         </div>
-        {lineas.map((l, i) => (
-          <div key={i} style={{
-            minHeight: l ? undefined : 6,
-            fontWeight: i === 0 || l.startsWith('⚠️') ? 700 : 400,
-            color: l.startsWith('⚠️') ? '#fbbf24' : undefined,
-            whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-          }}>{l}</div>
-        ))}
+        {lineas.map((l, i) => {
+          // 🖼 Prenda con foto (CRM lib/fichaPedidoWeb.js, 30-nov-2026): `🖼 <texto> | <url>`.
+          const foto = /^🖼️? (.+) \| (https:\/\/[^\s|]+)$/.exec(l)
+          if (foto) return (
+            <a key={i} href={foto[2]} target="_blank" rel="noopener noreferrer" style={{
+              display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0',
+              color: 'inherit', textDecoration: 'none',
+            }}>
+              <img src={foto[2]} alt="" loading="lazy" style={{
+                width: 64, height: 64, objectFit: 'cover', borderRadius: 8, flexShrink: 0,
+                background: 'rgba(255,255,255,.08)', border: '1px solid rgba(245,158,11,.35)',
+              }} />
+              <span style={{ wordBreak: 'break-word' }}>{foto[1]}</span>
+            </a>
+          )
+          return (
+            <div key={i} style={{
+              minHeight: l ? undefined : 6,
+              fontWeight: i === 0 || l.startsWith('⚠️') ? 700 : 400,
+              color: l.startsWith('⚠️') ? '#fbbf24' : undefined,
+              whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+            }}>{l}</div>
+          )
+        })}
         {/* 🏦 Transferencia de la tienda web: la foto del comprobante (CRM, 12-nov-2026). */}
         {msg.mediaUrl && /^https:\/\//.test(msg.mediaUrl) && (
           <a href={msg.mediaUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 8 }}>
