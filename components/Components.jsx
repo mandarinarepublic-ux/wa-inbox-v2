@@ -1066,6 +1066,36 @@ function UbicacionCard({ u }) {
   )
 }
 
+// 🧾 Ficha del pedido web (CRM lib/fichaPedidoWeb.js, 1-dic-2026): secciones con
+// TÍTULO EN MAYÚSCULAS, datos «Etiqueta: valor» y cada prenda como tarjeta
+// (`🖼 <nombre> | <url>` o `• <nombre>`, y debajo Talla/Color/Cantidad/Precio).
+// Un aviso viejo (una línea por prenda) se sigue viendo bien.
+const AVISO_FOTO = /^\u{1F5BC}\uFE0F? (.+) \| (https:\/\/[^\s|]+)$/u
+const AVISO_PRENDA = /^• (.+)$/
+const AVISO_KV = /^([A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{2,24}): (.+)$/
+const AVISO_TITULO = /^[^\sA-Za-z0-9]{1,4} [A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ ()0-9]*$/
+
+function bloquesAviso(lineas) {
+  const out = []
+  for (let i = 0; i < lineas.length; i++) {
+    const l = lineas[i]
+    const foto = AVISO_FOTO.exec(l)
+    const prenda = foto || (i > 0 ? AVISO_PRENDA.exec(l) : null)
+    if (prenda) {
+      const det = []
+      while (i + 1 < lineas.length && AVISO_KV.test(lineas[i + 1])) det.push(lineas[++i])
+      out.push({ tipo: 'prenda', titulo: prenda[1], url: foto ? foto[2] : '', det })
+    } else out.push({ tipo: 'linea', texto: l, primera: i === 0 })
+  }
+  return out
+}
+
+function LineaKV({ texto }) {
+  const kv = AVISO_KV.exec(texto)
+  if (!kv) return <>{texto}</>
+  return <><span style={{ opacity: .7 }}>{kv[1]}:</span> <span style={{ color: '#fff7e0' }}>{kv[2]}</span></>
+}
+
 // 🛒 Aviso INTERNO (direccion 'INTERNO'): lo deja el CRM cuando entra un pedido
 // web SIN PAGAR. Nunca se le envía al cliente: es para quien atiende. Va
 // centrado y en ámbar para que no se confunda con un mensaje del chat.
@@ -1083,28 +1113,38 @@ export function AvisoInterno({ msg }) {
         <div style={{ fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', opacity: .75, marginBottom: 4 }}>
           Aviso interno · el cliente no lo ve
         </div>
-        {lineas.map((l, i) => {
-          // 🖼 Prenda con foto (CRM lib/fichaPedidoWeb.js, 30-nov-2026): `🖼 <texto> | <url>`.
-          const foto = /^🖼️? (.+) \| (https:\/\/[^\s|]+)$/.exec(l)
-          if (foto) return (
-            <a key={i} href={foto[2]} target="_blank" rel="noopener noreferrer" style={{
-              display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0',
-              color: 'inherit', textDecoration: 'none',
+        {bloquesAviso(lineas).map((b, i) => {
+          if (b.tipo === 'prenda') return (
+            <div key={i} style={{
+              display: 'flex', alignItems: 'flex-start', gap: 10, margin: '4px 0',
+              padding: 8, borderRadius: 10, background: 'rgba(0,0,0,.18)', border: '1px solid rgba(245,158,11,.25)',
             }}>
-              <img src={foto[2]} alt="" loading="lazy" style={{
-                width: 64, height: 64, objectFit: 'cover', borderRadius: 8, flexShrink: 0,
-                background: 'rgba(255,255,255,.08)', border: '1px solid rgba(245,158,11,.35)',
-              }} />
-              <span style={{ wordBreak: 'break-word' }}>{foto[1]}</span>
-            </a>
+              {b.url && (
+                <a href={b.url} target="_blank" rel="noopener noreferrer" style={{ flexShrink: 0 }}>
+                  <img src={b.url} alt="" loading="lazy" style={{
+                    width: 72, height: 72, objectFit: 'cover', borderRadius: 8, display: 'block',
+                    background: 'rgba(255,255,255,.08)',
+                  }} />
+                </a>
+              )}
+              <div style={{ minWidth: 0, wordBreak: 'break-word' }}>
+                <div style={{ fontWeight: 700, color: '#fff7e0', marginBottom: 3 }}>{b.titulo}</div>
+                {b.det.map((d, j) => <div key={j} style={{ fontSize: 12.5 }}><LineaKV texto={d} /></div>)}
+              </div>
+            </div>
           )
+          const l = b.texto
+          if (!l) return <div key={i} style={{ height: 8 }} />
+          const titulo = !b.primera && AVISO_TITULO.test(l)
           return (
             <div key={i} style={{
-              minHeight: l ? undefined : 6,
-              fontWeight: i === 0 || l.startsWith('⚠️') ? 700 : 400,
-              color: l.startsWith('⚠️') ? '#fbbf24' : undefined,
+              fontWeight: b.primera || titulo || l.startsWith('⚠️') ? 700 : 400,
+              fontSize: b.primera ? 14 : titulo ? 12 : undefined,
+              letterSpacing: titulo ? '.04em' : undefined,
+              color: l.startsWith('⚠️') ? '#fbbf24' : titulo ? '#fcd34d' : undefined,
+              marginBottom: titulo ? 2 : undefined,
               whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-            }}>{l}</div>
+            }}>{titulo || b.primera ? l : <LineaKV texto={l} />}</div>
           )
         })}
         {/* 🏦 Transferencia de la tienda web: la foto del comprobante (CRM, 12-nov-2026). */}
