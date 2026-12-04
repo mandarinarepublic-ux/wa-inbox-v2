@@ -7,6 +7,23 @@ import { ETAPAS, esEtapa, necesitaConfirmarAtendido } from '@/lib/gestion'
 import { temperaturaDe } from '@/lib/temperatura'
 import { adjuntoParaMeta, enlaceBusinessSuite } from '@/lib/social-envio'
 import RightPanel from '@/components/RightPanel'
+import CelularSocial from '@/components/CelularSocial'
+import { celularesEnChat, claveVinculo } from '@/lib/social-vinculo'
+import { anchoPanelPedido, bytesDeDataUrl, MAX_HOJA_BYTES } from '@/lib/pedido-manual'
+
+// Ancho del panel derecho con el PEDIDO MANUAL o VER PEDIDO abierto: el mismo que
+// WhatsApp (App.jsx ANCHO_PEDIDO). En 340 px el formulario del CRM no cabe.
+const ANCHO_PEDIDO = anchoPanelPedido()
+
+// La hoja del pedido llega del CRM como data URL → archivo para subir al bucket.
+function archivoDeDataUrl(dataUrl, nombre) {
+  const [cab, b64] = String(dataUrl).split(',')
+  const tipo = (cab.match(/data:([^;]+)/) || [])[1] || 'image/jpeg'
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new File([bytes], nombre, { type: tipo })
+}
 
 // La caja de texto del compositor arranca en UNA línea y crece sola — MISMO patrón
 // que el compositor de WhatsApp en components/App.jsx (líneas ~26-34), pero con sus
@@ -253,7 +270,7 @@ function SocialAvatar({ name, channel }) {
 // mirando 🔴 Pendientes, las 20 filas dicen "Pendiente" — es ruido, y es EXACTO
 // el patrón "hay que leer una etiqueta para saber algo" que el dueño reportó.
 // Cada fila termina mostrando solo el eje que el filtro NO está fijando.
-function ConvRow({ conv, isActive, onClick, filtroActivo }) {
+function ConvRow({ conv, isActive, onClick, filtroActivo, vinculo }) {
   return (
     <button onClick={onClick} style={{
       width:'100%', textAlign:'left', padding:'10px 14px',
@@ -282,6 +299,10 @@ function ConvRow({ conv, isActive, onClick, filtroActivo }) {
           )}
           {pautaInfo(conv) && (
             <span title="Vino de un anuncio/publicación" style={{ fontSize:11, color:'#f59e0b' }}>📢</span>
+          )}
+          {vinculo?.pedidos?.length > 0 && (
+            <span title={`Pedido${vinculo.pedidos.length > 1 ? 's' : ''} creado${vinculo.pedidos.length > 1 ? 's' : ''} desde este chat: ${vinculo.pedidos.join(', ')}`}
+              style={{ fontSize:11, fontWeight:700, color:'#10b981' }}>📦{vinculo.pedidos.length > 1 ? ` ${vinculo.pedidos.length}` : ''}</span>
           )}
         </div>
         <div style={{ fontSize:12, color:'#7c8ba1', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
@@ -365,6 +386,23 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
     fetch('/api/social/pagina').then(r => r.json()).then(d => setPageId(d?.pageId || '')).catch(() => {})
   }, [])
   const [subiendo, setSubiendo] = useState(false)
+
+  // 📦 Chat IG/FB ↔ celular (inbox.social_vinculos). { 'IG:123': { telefono, pedidos } }
+  // Tabla chica: se lee al entrar y cada vez que se abre un chat (no en el poll de 8 s).
+  const [vinculos, setVinculos] = useState({})
+  const cargarVinculos = useCallback(async () => {
+    try {
+      const r = await fetch('/api/social/vinculo', { cache: 'no-store' })
+      const d = await r.json()
+      if (!Array.isArray(d)) return
+      const m = {}
+      for (const v of d) m[claveVinculo(v.canal, v.sender_id)] = v
+      setVinculos(m)
+    } catch (e) { console.error('SocialInbox vínculos:', e) }
+  }, [])
+  // Panel ancho mientras el PEDIDO MANUAL o VER PEDIDO están abiertos.
+  const [pedidoAbierto, setPedidoAbierto] = useState(false)
+  const [verAbierto, setVerAbierto] = useState(false)
   const [showEmoji, setShowEmoji] = useState(false)
   const fileRef = useRef(null)
   const textareaRef = useRef(null)
@@ -487,6 +525,9 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
   useEffect(() => { onPendientes?.(totalPendientes) }, [totalPendientes, onPendientes])
 
   const selectedConv = convs.find(c => convKey(c) === selected) || null
+  const esDM = !!selectedConv && (selectedConv.tipo || 'DM') !== 'COMENTARIO'
+  const vinculo = esDM ? (vinculos[claveVinculo(selectedConv.canal, selectedConv.sender_id)] || null) : null
+  useEffect(() => { cargarVinculos() }, [selected, cargarVinculos])
 
   // Chat sin nombre (se ve el PSID): se le pide a Meta al abrirlo y queda guardado.
   // Una vez por cliente y por sesión, para no martillar a Meta en cada poll.
@@ -531,7 +572,10 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
   // Se traduce acá para no tocarlo — su interfaz no sabe nada de FB/IG. El prefijo del
   // canal en "telefono" evita que un sender_id de IG choque con uno de FB o de WhatsApp.
   const convParaPanel = selectedConv ? {
-    telefono: `${selectedConv.canal}:${selectedConv.sender_id}`,
+    // Con celular atado, el panel trabaja con ESE número (pedido, link, historial,
+    // notas), igual que WhatsApp. Sin él, el `canal:sender_id` de siempre, y la
+    // pestaña Ventas queda bloqueada (ventasBloqueadas) para no usarlo de teléfono.
+    telefono: vinculo?.telefono || `${selectedConv.canal}:${selectedConv.sender_id}`,
     nombre: selectedConv.nombre,
     // msgs:[] en un COMENTARIO es inofensivo: el contador de 24h vive en el header
     // FIJO de RightPanel (fuera de toda pestaña) y con una lista vacía no encuentra
@@ -654,12 +698,72 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
     load()
   }, [enviarSocial, load, avisarFallo])
 
+  // Devuelve { ok }: el 📤 Enviar del LINK DE PAGO lo lee para decir si salió.
   const onSendText = useCallback(async (texto, copiarAlInput) => {
-    if (copiarAlInput) { setInput(texto); return }
+    if (copiarAlInput) { setInput(texto); return { ok: true } }
+    let ok = true
     try { await enviarSocial({ texto }) }
-    catch (e) { avisarFallo(e) }
+    catch (e) { ok = false; avisarFallo(e) }
     load()
+    return { ok }
   }, [enviarSocial, load, avisarFallo])
+
+  // ── 📦 Ventas en redes (3-dic-2026) ──────────────────────────────────────────
+  const guardarVinculo = useCallback(async (telefono) => {
+    if (!selectedConv) return
+    const { canal, sender_id } = selectedConv
+    const r = await fetch('/api/social/vinculo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ canal, sender_id, telefono }),
+    })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`)
+    setVinculos(prev => ({ ...prev, [claveVinculo(canal, sender_id)]: d }))
+  }, [selectedConv])
+
+  const quitarVinculo = useCallback(async () => {
+    if (!selectedConv) return
+    const { canal, sender_id } = selectedConv
+    const r = await fetch(`/api/social/vinculo?canal=${encodeURIComponent(canal)}&sender_id=${encodeURIComponent(sender_id)}`, { method: 'DELETE' })
+    if (!r.ok) { avisarFallo(new Error('No se pudo soltar el celular')); return }
+    setVinculos(prev => { const n = { ...prev }; delete n[claveVinculo(canal, sender_id)]; return n })
+  }, [selectedConv, avisarFallo])
+
+  // El pedido recién creado queda AMARRADO a este chat de IG/FB.
+  const onPedidoCreado = useCallback(async (aviso) => {
+    if (!selectedConv || !aviso?.pedidoId) return
+    const { canal, sender_id } = selectedConv
+    try {
+      const r = await fetch('/api/social/vinculo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ canal, sender_id, pedidoId: aviso.pedidoId }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`)
+      setVinculos(prev => ({ ...prev, [claveVinculo(canal, sender_id)]: d }))
+    } catch (e) {
+      avisarFallo(e, `⚠️ El pedido ${aviso.pedidoId} se creó, pero no quedó amarrado al chat`)
+    }
+  }, [selectedConv, avisarFallo])
+
+  // 📤 La hoja del pedido (foto que arma el CRM) sale como FOTO por el DM.
+  const onEnviarHojaPedido = useCallback(async (hoja) => {
+    if (!hoja?.imagen) return { ok: false, error: 'No llegó la imagen de la hoja' }
+    if (!windowOpen) return { ok: false, error: 'la ventana de 24 h está cerrada' }
+    if (bytesDeDataUrl(hoja.imagen) > MAX_HOJA_BYTES) return { ok: false, error: 'la hoja pesa demasiado' }
+    try {
+      const fd = new FormData()
+      fd.append('file', archivoDeDataUrl(hoja.imagen, `pedido-${hoja.pedidoId || 'hoja'}.jpg`))
+      const res = await fetch('/api/upload-foto', { method: 'POST', body: fd })
+      const data = await res.json().catch(() => ({}))
+      if (!data.url) throw new Error(data.error || 'No se pudo subir la hoja')
+      await enviarSocial({ imagen: data.url })
+      load()
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: e.message || 'No se pudo enviar la hoja' }
+    }
+  }, [windowOpen, enviarSocial, load])
 
   // Foto suelta desde el computador (botón 📎 del compositor, solo en hilos privados).
   // Sube al bucket propio (inbox-media) y manda la URL. Meta la busca sola: en FB/IG
@@ -1099,7 +1203,8 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
             <div style={{ padding:28, textAlign:'center', color:'#7c8ba1', fontSize:12 }}>Sin conversaciones</div>
           ) : filtered.map(conv => (
             <ConvRow key={convKey(conv)} conv={conv} isActive={selected === convKey(conv)}
-              onClick={() => openConv(conv)} filtroActivo={filter} />
+              onClick={() => openConv(conv)} filtroActivo={filter}
+              vinculo={(conv.tipo || 'DM') === 'DM' ? vinculos[claveVinculo(conv.canal, conv.sender_id)] : null} />
           ))}
         </div>
 
@@ -1382,7 +1487,7 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
         // (dirección por defecto de flex) no estira la raíz del panel a los 340px del
         // wrapper y el layout interno de RightPanel (header fijo + contenido con scroll
         // propio) queda roto.
-        <div style={{ width: 340, flexShrink: 0, borderLeft: '1px solid #162030', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: (pedidoAbierto || verAbierto) ? ANCHO_PEDIDO : 340, flexShrink: 0, borderLeft: '1px solid #162030', display: 'flex', flexDirection: 'column' }}>
           <RightPanel
             activeConv={convParaPanel}
             contactInfo={null}
@@ -1392,7 +1497,17 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
             // fallback a público) — nunca "se cierra" como un DM. Sin este `true` fijo,
             // un comentario de ayer dejaría el botón apagado aunque Meta sí lo aceptara.
             windowOpen={selectedConv.tipo === 'COMENTARIO' ? true : windowOpen}
-            pestanas={selectedConv.tipo === 'COMENTARIO' ? ['respuestas'] : ['respuestas', 'tienda']}
+            pestanas={selectedConv.tipo === 'COMENTARIO' ? ['respuestas'] : ['respuestas', 'ventas', 'tienda']}
+            ventasArriba={esDM ? (
+              <CelularSocial vinculo={vinculo}
+                sugeridos={celularesEnChat(selectedConv.messages)}
+                onGuardar={guardarVinculo} onQuitar={quitarVinculo} />
+            ) : null}
+            ventasBloqueadas={esDM && !vinculo}
+            onPedidoCreado={onPedidoCreado}
+            onEnviarHojaPedido={onEnviarHojaPedido}
+            onPedidoManual={setPedidoAbierto}
+            onVerPedido={setVerAbierto}
             onQuickReply={onQuickReply}
             onSendText={onSendText}
             onSendImage={onSendImage}

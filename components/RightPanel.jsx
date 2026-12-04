@@ -470,7 +470,7 @@ function ContadorVentana({ activeConv }) {
   )
 }
 
-export default function RightPanel({ activeConv, onQuickReply, onSendText, onSendImage, onSendProducto, contactInfo, onUpdateContact, windowOpen, ventanaPautaHasta = null, prefillPedido = null, fotoPedido = null, onPedidoManual, onVerPedido, onEnviarHojaPedido, onEnviandoHoja, pestanas = ['respuestas', 'ventas', 'tienda'] }) {
+export default function RightPanel({ activeConv, onQuickReply, onSendText, onSendImage, onSendProducto, contactInfo, onUpdateContact, windowOpen, ventanaPautaHasta = null, prefillPedido = null, fotoPedido = null, onPedidoManual, onVerPedido, onEnviarHojaPedido, onEnviandoHoja, pestanas = ['respuestas', 'ventas', 'tienda'], ventasArriba = null, ventasBloqueadas = false, onPedidoCreado }) {
   const [tab, setTab]           = useState(pestanas[0] || 'respuestas')
   // El panel NO se desmonta al cambiar de conversación (SOCIAL reutiliza la misma
   // instancia entre chats): si `tab` quedó en una pestaña que la conversación nueva
@@ -802,11 +802,11 @@ export default function RightPanel({ activeConv, onQuickReply, onSendText, onSen
   // cruce de últimos 9 dígitos que usa el CRM, un riesgo remoto de cruzar con un
   // cliente real que no tiene nada que ver.
   useEffect(() => {
-    if (!activeConv || !pestanas.includes('ventas')) return
+    if (!activeConv || !pestanas.includes('ventas') || ventasBloqueadas) return
     if (histLoadedRef.current === activeConv.telefono) return
     histLoadedRef.current = activeConv.telefono
     loadHistorial(activeConv.telefono, contactInfo?.idVenta)
-  }, [activeConv, contactInfo, pestanas])
+  }, [activeConv, contactInfo, pestanas, ventasBloqueadas])
 
   // Cargar el catálogo de la fuente activa la PRIMERA vez (perezoso, cacheado por fuente)
   useEffect(() => {
@@ -1249,8 +1249,11 @@ export default function RightPanel({ activeConv, onQuickReply, onSendText, onSen
             perderías dónde ibas leyendo. Cuesta lo mismo dejarlo montado. */}
         {(tabActiva === 'ventas' || manualAbierto || verPedidoId != null) && (
           <div style={{ display: tabActiva === 'ventas' ? 'contents' : 'none' }}>
-            {/* PEDIDO MANUAL: el único camino para crear un pedido */}
-            {manualAbierto ? (
+            {/* 📱 REDES SOCIALES (3-dic-2026): el recuadro del celular atado al chat
+                de IG/FB. Sin celular (`ventasBloqueadas`) es lo ÚNICO que se ve: todo
+                lo de abajo se busca por teléfono y el id de Meta no lo es. */}
+            {ventasArriba && !manualAbierto && verPedidoId == null && ventasArriba}
+            {ventasBloqueadas ? null : manualAbierto ? (
               // Todo el alto disponible del panel, no una fracción fija. Con
               // `70vh` había que bajar DOS veces —dentro del iframe y dentro del
               // panel— y la barra de SIGUIENTE del CRM, que es la que hace
@@ -1279,6 +1282,7 @@ export default function RightPanel({ activeConv, onQuickReply, onSendText, onSen
                     // y el CRM todavía no lo haya enlazado a este teléfono.
                     loadHistorial(activeConv.telefono, aviso.pedidoId)
                     setPedidoRes({ ok: true, pedidoId: aviso.pedidoId, montoTotal: aviso.montoTotal, url: aviso.url })
+                    onPedidoCreado?.(aviso)
                     setPrefillManual(null)
                     // Cerrar el formulario: el aviso "✅ Pedido creado" se pinta
                     // DEBAJO del iframe de 70vh y, si no, hay que bajar para
@@ -1400,6 +1404,9 @@ export default function RightPanel({ activeConv, onQuickReply, onSendText, onSen
                 mirando un pedido no hay nada que recargar —la url se arma con el
                 número, no con el nombre— y saber de quién es el chat que tienes
                 abierto mientras lees su pedido vale más que esos 90 px. */}
+            {/* Sin celular atado (redes sociales) ni se monta: Notas y ConsumoIA
+                consultarían con el id de Meta como si fuera teléfono. */}
+            {!ventasBloqueadas && (
             <div style={{ display: (manualAbierto || verPedidoId != null) ? 'none' : 'contents' }}>
 
             {linkAbierto ? (<>
@@ -1584,7 +1591,7 @@ export default function RightPanel({ activeConv, onQuickReply, onSendText, onSen
 
             </>)}
 
-            </div>{/* fin del envoltorio que se esconde con el manual abierto */}
+            </div>)}{/* fin del envoltorio que se esconde con el manual abierto */}
           </div>
         )}
 
