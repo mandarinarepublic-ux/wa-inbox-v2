@@ -191,10 +191,20 @@ test('la etiqueta dice las horas que quedan, o que se cerro', () => {
 test('una respuesta nuestra sin estado (eco de la app de IG) deja el chat ATENDIDO', () => {
   const convs = agruparConversaciones([
     { ...base, id: 184, tipo: 'DM', texto: 'Mensaje de prueba', estado: 'pendiente', fecha: '2026-10-18T07:13:45Z' },
-    { ...base, id: 185, tipo: 'DM', direccion: 'SALIENTE', texto: 'Hola, cualvos. Gracias por preferirnos', estado: null, fecha: '2026-10-18T07:13:53Z' },
+    { ...base, id: 185, tipo: 'DM', direccion: 'SALIENTE', texto: '80 usd', estado: null, fecha: '2026-10-18T07:13:53Z' },
   ])
   assert.equal(convs[0].status, 'atendido')
   assert.equal(convs[0].messages.length, 2)
+})
+
+test('la bienvenida automatica de Instagram NO saca el chat de Pendientes', () => {
+  for (const texto of ['Hola, cualvos. Gracias por preferirnos, en instantes atenderemos tu consulta', '📎 template']) {
+    const convs = agruparConversaciones([
+      { ...base, id: 184, tipo: 'DM', texto: 'hola precio', estado: 'pendiente', fecha: '2026-10-18T07:13:45Z' },
+      { ...base, id: 185, tipo: 'DM', direccion: 'SALIENTE', texto, estado: null, fecha: '2026-10-18T07:13:53Z' },
+    ])
+    assert.equal(convs[0].status, 'pendiente', texto)
+  }
 })
 
 test('si el cliente escribe despues de nuestra respuesta, vuelve a Pendientes', () => {
