@@ -470,8 +470,9 @@ function ContadorVentana({ activeConv }) {
   )
 }
 
-export default function RightPanel({ activeConv, onQuickReply, onSendText, onSendImage, onSendProducto, contactInfo, onUpdateContact, windowOpen, ventanaPautaHasta = null, prefillPedido = null, fotoPedido = null, onPedidoManual, onVerPedido, onEnviarHojaPedido, onEnviandoHoja, pestanas = ['respuestas', 'ventas', 'tienda'], ventasArriba = null, ventasBloqueadas = false, onPedidoCreado }) {
-  const [tab, setTab]           = useState(pestanas[0] || 'respuestas')
+export default function RightPanel({ activeConv, onQuickReply, onSendText, onSendImage, onSendProducto, contactInfo, onUpdateContact, windowOpen, ventanaPautaHasta = null, prefillPedido = null, fotoPedido = null, onPedidoManual, onVerPedido, onEnviarHojaPedido, onEnviandoHoja, pestanas = ['respuestas', 'ventas', 'tienda'], ventasArriba = null, ventasBloqueadas = false, onPedidoCreado, pestanaInicial = null }) {
+  // `pestanaInicial`: el cajón del celular en redes abre directo en 📦 Ventas.
+  const [tab, setTab]           = useState(pestanaInicial || pestanas[0] || 'respuestas')
   // El panel NO se desmonta al cambiar de conversación (SOCIAL reutiliza la misma
   // instancia entre chats): si `tab` quedó en una pestaña que la conversación nueva
   // ya no permite (p.ej. veníamos de un DM en 'tienda' y se abrió un COMENTARIO),

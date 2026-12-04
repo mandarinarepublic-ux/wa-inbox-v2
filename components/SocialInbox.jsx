@@ -9,7 +9,7 @@ import { adjuntoParaMeta, enlaceBusinessSuite } from '@/lib/social-envio'
 import RightPanel from '@/components/RightPanel'
 import CelularSocial from '@/components/CelularSocial'
 import { celularesEnChat, claveVinculo } from '@/lib/social-vinculo'
-import { anchoPanelPedido, bytesDeDataUrl, MAX_HOJA_BYTES } from '@/lib/pedido-manual'
+import { anchoPanelPedido, bytesDeDataUrl, MAX_HOJA_BYTES, AVISO_DESCARTAR_PEDIDO } from '@/lib/pedido-manual'
 
 // Ancho del panel derecho con el PEDIDO MANUAL o VER PEDIDO abierto: el mismo que
 // WhatsApp (App.jsx ANCHO_PEDIDO). En 340 px el formulario del CRM no cabe.
@@ -403,6 +403,16 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
   // Panel ancho mientras el PEDIDO MANUAL o VER PEDIDO están abiertos.
   const [pedidoAbierto, setPedidoAbierto] = useState(false)
   const [verAbierto, setVerAbierto] = useState(false)
+  // 📱 Celular: el panel va en un CAJÓN que se abre con «🧾 Pedido» (igual que
+  // WhatsApp, App.jsx `.right-col`). Cerrado por defecto: el chat y el input
+  // tienen que verse enteros.
+  const [panelMovil, setPanelMovil] = useState(false)
+  useEffect(() => { setPanelMovil(false) }, [selected])
+  // Cerrar el cajón con el PEDIDO MANUAL abierto bota lo escrito: preguntar antes.
+  const cerrarPanelMovil = () => {
+    if (pedidoAbierto && !window.confirm(AVISO_DESCARTAR_PEDIDO)) return
+    setPanelMovil(false)
+  }
   const [showEmoji, setShowEmoji] = useState(false)
   const fileRef = useRef(null)
   const textareaRef = useRef(null)
@@ -1271,6 +1281,13 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
               )}
               <PautaBadge conv={selectedConv} />
             </div>
+            {/* 📱 Abre el cajón del panel (pedido, link de pago, respuestas, tienda). */}
+            {isMobile && (
+              <button onClick={() => setPanelMovil(true)} title="Crear pedido y herramientas"
+                style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:20, border:'1px solid rgba(16,185,129,.5)', background:'linear-gradient(135deg,#10b981,#059669)', color:'#fff', fontSize:12, fontWeight:800, cursor:'pointer', whiteSpace:'nowrap', flexShrink:0, boxShadow:'0 2px 10px rgba(16,185,129,.3)', fontFamily:'inherit' }}>
+                {selectedConv.tipo === 'COMENTARIO' ? '⚡ Respuestas' : '🧾 Pedido'}
+              </button>
+            )}
             {/* Cabecera IGUAL a la de WhatsApp (App.jsx): bandeja con nombre + etapa.
                 La temperatura no es un botón: se calcula sola y se ve en la lista. */}
             <div style={{ display:'flex', gap:4, flexShrink:0, flexWrap:'wrap', justifyContent:'flex-end' }}>
@@ -1482,13 +1499,31 @@ export default function SocialInbox({ active: isVisible, onPendientes }) {
       {/* ── PANEL ÚNICO (Respuestas/Tienda) — solo escritorio y con chat abierto.
           En móvil este panel tapa toda la pantalla (son 340px fijos), por eso no se
           monta ahí: la conversación y el input tienen que seguir viéndose enteros. */}
-      {!isMobile && selectedConv && (
+      {/* 📱 Celular: fondo oscuro que cierra el cajón al tocarlo. */}
+      {isMobile && selectedConv && panelMovil && (
+        <div onClick={cerrarPanelMovil}
+          style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.55)', zIndex:90 }} />
+      )}
+      {selectedConv && (!isMobile || panelMovil) && (
         // flexDirection:'column' — igual que `.right-col` en App.jsx: sin esto la fila
         // (dirección por defecto de flex) no estira la raíz del panel a los 340px del
         // wrapper y el layout interno de RightPanel (header fijo + contenido con scroll
         // propio) queda roto.
-        <div style={{ width: (pedidoAbierto || verAbierto) ? ANCHO_PEDIDO : 340, flexShrink: 0, borderLeft: '1px solid #162030', display: 'flex', flexDirection: 'column' }}>
+        <div style={isMobile ? {
+          // Cajón: debajo de la barra de pestañas (38 px), como el de WhatsApp. Con el
+          // formulario del CRM o un pedido abierto pasa a pantalla completa.
+          position:'fixed', right:0, top:'calc(38px + env(safe-area-inset-top, 0px))', bottom:0, zIndex:100,
+          width: (pedidoAbierto || verAbierto) ? '100%' : '88%', maxWidth: (pedidoAbierto || verAbierto) ? '100%' : 340,
+          background:'#0a0f1a', boxShadow:'-4px 0 32px rgba(0,0,0,.6)', display:'flex', flexDirection:'column', overflowY:'auto',
+        } : { width: (pedidoAbierto || verAbierto) ? ANCHO_PEDIDO : 340, flexShrink: 0, borderLeft: '1px solid #162030', display: 'flex', flexDirection: 'column' }}>
+          {isMobile && (
+            <div style={{ display:'flex', justifyContent:'flex-end', padding:'10px 10px 0', flexShrink:0 }}>
+              <button aria-label="Cerrar panel" onClick={cerrarPanelMovil}
+                style={{ background:'transparent', border:'none', color:'#7c8ba1', cursor:'pointer', fontSize:17 }}>✕</button>
+            </div>
+          )}
           <RightPanel
+            pestanaInicial={isMobile && selectedConv.tipo !== 'COMENTARIO' ? 'ventas' : null}
             activeConv={convParaPanel}
             contactInfo={null}
             // El botón "Enviar" del panel se apaga solo con windowOpen=false: eso es
