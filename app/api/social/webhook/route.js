@@ -121,6 +121,9 @@ function deMensajeDirecto(item, canal) {
     // ("Gracias por preferirnos…"), y ningún automatismo saca un chat de Pendientes.
     // Con 'atendido' el mensaje del cliente se iba directo a Atendidos sin que nadie
     // lo viera (18-oct-2026).
+    // ⚠️ Desde el 3-dic-2026 (pedido de Rodrigo) agruparConversaciones SÍ deja el chat
+    // ATENDIDO cuando lo último es una fila nuestra sin estado: el eco no se marca
+    // acá, se decide al agrupar (lib/social-agrupar.js).
     estado: esEcho ? null : 'pendiente',
     ...pauta,
     comment_id: '',
