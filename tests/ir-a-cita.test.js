@@ -22,7 +22,7 @@ test('encuentra el mes plegado donde está el original', () => {
   ]
   const tramos = tramosPorMes(msgs, m => m.t, new Date(2026, 9, 25))
   assert.deepEqual(tramoDelCitado(tramos, porUsuario), { clave: '2026-08', siempreAbierto: false })
-  assert.deepEqual(tramoDelCitado(tramos, 'wamid.hoy'), { clave: '2026-10', siempreAbierto: true })
+  assert.deepEqual(tramoDelCitado(tramos, 'wamid.hoy'), { clave: 'reciente', siempreAbierto: true })
 })
 
 test('si el original no está cargado, lo dice (hay que traer historial)', () => {

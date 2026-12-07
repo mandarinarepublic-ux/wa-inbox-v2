@@ -3628,8 +3628,8 @@ export default function App() {
                 const suyas = reaccionesDelCliente(activeConv.msgs)
                 const ids = new Set(activeConv.msgs.map(m => String(m.id)))
                 const visibles = activeConv.msgs.filter(m => seMuestraComoBurbuja(m, ids))
-                // 🗓️ Meses anteriores plegados (lib/meses-chat.js): el mes en curso
-                // siempre abierto, los demás detrás de una línea que se abre con un clic.
+                // 🗓️ Meses viejos plegados (lib/meses-chat.js): los últimos 30 días
+                // siempre abiertos, lo demás detrás de una línea que se abre con un clic.
                 const tramos = tramosPorMes(visibles, m => parseDate(m.timestamp))
                 const claveChat = `${activeConv.telefono}|${activeCanal || ''}`
                 const abierto = (t) => t.siempreAbierto || !!mesesAbiertos[`${claveChat}|${t.clave}`]
