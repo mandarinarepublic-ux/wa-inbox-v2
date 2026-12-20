@@ -54,9 +54,10 @@ test('elige el pedido abierto más reciente sin guía', () => {
     { pedido_id: 'B', estado_pedido: 'EN_FABRICA', fecha_pedido: '2026-09-28' },
     { pedido_id: 'C', estado_pedido: 'DESPACHO',   fecha_pedido: '2026-10-01' },
   ]
-  assert.equal(elegirPedido(pedidos).pedido.pedido_id, 'C')
-  assert.equal(elegirPedido(pedidos, new Set(['C'])).pedido.pedido_id, 'B')
-  const r = elegirPedido(pedidos, new Set(['B', 'C']))
+  const guia = Date.parse('2026-10-09T20:00:00Z')
+  assert.equal(elegirPedido(pedidos, new Set(), guia).pedido.pedido_id, 'C')
+  assert.equal(elegirPedido(pedidos, new Set(['C']), guia).pedido.pedido_id, 'B')
+  const r = elegirPedido(pedidos, new Set(['B', 'C']), guia)
   assert.equal(r.pedido, null)
   assert.match(r.motivo, /ya tiene guía/)
   assert.match(elegirPedido([]).motivo, /no tiene pedidos/)

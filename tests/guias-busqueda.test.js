@@ -35,7 +35,7 @@ test('una palabra corta es palabra ENTERA: "Ana" no trae a "Mariana" ni a cualqu
 
 test('Ámbar: celular a un dígito + 3 de 4 palabras del nombre + dirección', () => {
   const r = puntuarCliente(AMBAR, GUIA)
-  assert.deepEqual(r.razones, ['📱 celular a 1 dígito', '👤 nombre 3/4', '📍 dirección'])
+  assert.deepEqual(r.razones, ['📱 celular igual (9 por 0)', '👤 nombre 3/4', '📍 dirección'])
   assert.ok(r.puntos > 60)
 })
 
