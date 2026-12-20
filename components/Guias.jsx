@@ -150,6 +150,24 @@ function Confirmar({ g, onListo }) {
   )
 }
 
+// El check dato por dato contra el cliente del CRM (lib/guias-pruebas.js).
+const MARCA = { si: ['✅', '#34d399'], medio: ['⚠️', '#fbbf24'], no: ['❌', '#f87171'], nd: ['➖', '#94a3b8'] }
+function Pruebas({ pruebas }) {
+  if (!pruebas?.length) return null
+  return pruebas.map((p, i) => (
+    <div key={i} style={{ marginTop: 6, padding: '8px 10px', borderRadius: 8, background: '#111c2a' }}>
+      <div style={{ color: '#e2e8f0' }}>
+        <span style={{ color: '#94a3b8' }}>{p.encontrado ? 'Cliente del CRM: ' : 'El más parecido del CRM: '}</span>
+        <b>{p.cliente}</b>{p.celular && ` · ${p.celular}`}{p.pedido && ` · ${p.pedido}`}
+      </div>
+      {p.checks.map(c => {
+        const [icono, color] = MARCA[c.estado] || MARCA.nd
+        return <div key={c.dato} style={{ color }}><span aria-hidden="true">{icono}</span> <b>{c.dato}:</b> {c.texto}</div>
+      })}
+    </div>
+  ))
+}
+
 function Fila({ g, onRecargar }) {
   const [asignando, setAsignando] = useState(false)
   const e = ESTADOS[g.estado] || ESTADOS.NUEVA
@@ -176,6 +194,7 @@ function Fila({ g, onRecargar }) {
           )}
           {g.estado === 'REGISTRADA' && g.nota && <div style={{ color: '#7c8ba1' }}>{g.nota}</div>}
           {g.estado === 'PENDIENTE' && <div style={{ color: '#f59e0b' }}>{g.motivo}</div>}
+          {g.estado === 'PENDIENTE' && <Pruebas pruebas={g.pruebas} />}
           {g.estado === 'EXCLUIDA' && <div style={{ color: '#7c8ba1' }}>{g.motivo}</div>}
           {g.pedido_sugerido && <Confirmar g={g} onListo={onRecargar} />}
           {g.estado === 'NUEVA' && <div style={{ color: '#7c8ba1' }}>Aprieta "Procesar guías" para leerla.</div>}
