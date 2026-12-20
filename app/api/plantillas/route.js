@@ -87,7 +87,31 @@ export async function GET(req) {
   }
 }
 
-// POST { canal: phoneId, nombre, categoria, idioma, cuerpo, ejemplos[], pie }
+// Sube la imagen de ejemplo de una cabecera (Meta la exige para aprobar) y devuelve
+// su `handle`. Solo desde nuestro Shopify o Cloudinary: la descarga el servidor.
+async function subirEjemplo(url) {
+  const u = new URL(String(url))
+  if (u.protocol !== 'https:' || !['cdn.shopify.com', 'res.cloudinary.com'].includes(u.hostname)) throw new Error('La imagen de ejemplo tiene que estar en Shopify o Cloudinary.')
+  const img = await fetch(u, { cache: 'no-store' })
+  const tipo = (img.headers.get('content-type') || '').split(';')[0]
+  if (!img.ok || !['image/jpeg', 'image/png'].includes(tipo)) throw new Error(`La imagen de ejemplo tiene que ser JPG o PNG (llegó ${tipo || img.status}).`)
+  const buf = await img.arrayBuffer()
+  const pedir = async (ruta, opciones) => {
+    const r = await fetch(`${GRAPH}/${ruta}`, { method: 'POST', cache: 'no-store', ...opciones })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(d?.error?.message || `HTTP ${r.status}`)
+    return d
+  }
+  // El id de la app sale del propio token: así sirve sin otra variable.
+  const app = await (await fetch(`${GRAPH}/app?fields=id`, { headers: { Authorization: `Bearer ${META_TOKEN}` }, cache: 'no-store' })).json()
+  if (!app?.id) throw new Error(app?.error?.message || 'No se pudo leer la app de Meta')
+  const s = await pedir(`${app.id}/uploads?file_name=ejemplo&file_length=${buf.byteLength}&file_type=${encodeURIComponent(tipo)}`, { headers: { Authorization: `Bearer ${META_TOKEN}` } })
+  const f = await pedir(s.id, { headers: { Authorization: `OAuth ${META_TOKEN}`, file_offset: '0' }, body: buf })
+  if (!f.h) throw new Error('Meta no devolvió el identificador de la imagen')
+  return f.h
+}
+
+// POST { canal: phoneId, nombre, categoria, idioma, cuerpo, ejemplos[], pie, imagenEjemplo? }
 // → crea la plantilla en la WABA DE ESE CANAL y Meta la deja PENDIENTE de revisión.
 //
 // ☠️ Acá NO hay caída a la WABA del token (como en el GET): una plantilla creada
@@ -98,6 +122,13 @@ export async function POST(req) {
   const datos = await req.json().catch(() => ({}))
   const wabaId = wabaIdDePhoneId(datos.canal || '')
   if (!wabaId) return NextResponse.json({ ok: false, error: `Canal desconocido: ${datos.canal || '(vacío)'}` }, { status: 400 })
+
+  delete datos.imagenHandle
+  if (datos.imagenEjemplo) {
+    try { datos.imagenHandle = await subirEjemplo(datos.imagenEjemplo) } catch (e) {
+      return NextResponse.json({ ok: false, error: `Imagen de ejemplo: ${e.message}` }, { status: 400 })
+    }
+  }
 
   // 🛍️ La plantilla de carrusel tiene forma propia (lib/carrusel.js), no pasa por el formulario.
   const armada = datos.tipo === 'carrusel_productos'

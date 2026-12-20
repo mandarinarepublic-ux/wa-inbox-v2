@@ -64,3 +64,9 @@ test('autenticación: 10 minutos por defecto y solo entre 1 y 90', () => {
   assert.equal(armarPlantilla({ nombre: 'a', categoria: 'AUTHENTICATION', minutos: 0 }).ok, false)
   assert.equal(armarPlantilla({ nombre: 'a', categoria: 'AUTHENTICATION', minutos: 91 }).ok, false)
 })
+
+test('con imagen de cabecera, el ejemplo va primero', () => {
+  const r = armarPlantilla({ nombre: 'diseno', categoria: 'UTILITY', cuerpo: 'Hola, tu {{1}} está aquí.', ejemplos: ['Hoodie'], imagenHandle: '4::abc' })
+  assert.deepEqual(r.payload.components[0], { type: 'HEADER', format: 'IMAGE', example: { header_handle: ['4::abc'] } })
+  assert.equal(r.payload.components[1].type, 'BODY')
+})
