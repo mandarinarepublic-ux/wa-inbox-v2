@@ -85,9 +85,11 @@ test('un ENTREGADO o uno que no entra a fábrica solo se propone, nunca se regis
 test('dos clientes con el mismo nombre: desempatan el celular o la dirección', () => {
   const a = { cliente_id: 1, celular: '0999795563', direccion: 'Calle Alejandro de Valdez y Nuñez de Bonilla Conjunto Torres del Parque Italia' }
   const b = { cliente_id: 2, celular: '0992925349', direccion: 'El Tablón y Enrique Garcés' }
-  assert.equal(desempatar([a, b], { direccion: 'DIR: ALEJANDRO DE VALDEZ NUNEZ DE BONILLA REF: CONJUNTO TORRES' }), a)
-  assert.equal(desempatar([a, b], { celulares: ['0992025340'] }), b)
-  assert.equal(desempatar([a, b], {}), null)
+  assert.deepEqual(desempatar([a, b], { direccion: 'DIR: ALEJANDRO DE VALDEZ NUNEZ DE BONILLA REF: CONJUNTO TORRES' }), [a])
+  assert.deepEqual(desempatar([a, b], { celulares: ['0992025340'] }), [b])
+  assert.deepEqual(desempatar([a, b], {}), [])
+  const repetido = { ...a, cliente_id: 3, celular: '0900000000' }   // la misma persona cargada dos veces
+  assert.deepEqual(desempatar([a, b, repetido], { direccion: a.direccion }), [a, repetido])
 })
 
 test('prenda lista: misma regla que el CRM', () => {
