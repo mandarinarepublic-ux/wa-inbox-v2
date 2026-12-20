@@ -276,6 +276,8 @@ contradice + UN pedido posible. Todo lo demás queda con pedido propuesto y bot�
   pasa a COMPLETADO (bitácora `ENVIO_PARCIAL`).
 - Para releer una foto: `celular` y `destinatario` a null en `inbox.guias_servientrega` y
   «Procesar guías» (8 por vuelta).
+- El check de las sin asignar (nombre n de m, celular, cédula, % de dirección) sale de
+  `lib/guias-pruebas.js` y se guarda en `pruebas` (jsonb); el CRM solo lo pinta. Explica, no decide.
 
 ### 13. Lo que se resuelve AL LEER solo existe en el HILO, no en el poll (oct-2026)
 

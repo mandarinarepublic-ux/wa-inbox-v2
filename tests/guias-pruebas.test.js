@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { contarNombre, porcentajeDireccion, checksDeGuia, fuerza } from '../lib/guias-pruebas.js'
+import { contarNombre, porcentajeDireccion, checksDeGuia, fuerza, seParece } from '../lib/guias-pruebas.js'
 
 const de = (checks, dato) => checks.find(c => c.dato === dato)
 
@@ -19,6 +19,16 @@ test('celular: igual, 9 por 0, un número, otro, sin leer', () => {
   assert.match(cel('0981111111', '0981111112').texto, /un solo número/)
   assert.deepEqual(cel('0986585465', '0979144188'), { dato: 'Celular', estado: 'no', texto: 'es otro (guía 0979144188, CRM 0986585465)' })
   assert.equal(cel('0986585465', '').estado, 'nd')
+})
+
+test('un número nuestro en el CRM no es el celular del cliente', () => {
+  assert.equal(de(checksDeGuia({ celular: '0984159804' }, { celulares: ['0987071333'] }), 'Celular').estado, 'nd')
+})
+
+test('solo se muestra como parecido a quien comparte algo de verdad', () => {
+  const guia = { nombre: 'ESTRELLA MAYA VICTOR ANDRES', celulares: ['0998226854'], direccion: 'AV AMAZONAS N24 Y COLON EDIFICIO ROJO' }
+  assert.ok(seParece(checksDeGuia({ nombre: 'Stefanie Estrella', celular: '0998038583' }, guia)))
+  assert.ok(!seParece(checksDeGuia({ nombre: 'Carolina Santos', celular: '0992504478', direccion: 'Amazonas y Naciones Unidas, torre azul' }, guia)))
 })
 
 test('cédula: la guía de hoy no la trae, y eso no es un "no cuadra"', () => {
