@@ -266,6 +266,16 @@ contradice + UN pedido posible. Todo lo demás queda con pedido propuesto y bot�
   `now()` = la hora del clic (pasó con las primeras 23).
 - El CRM tiene celulares con un dígito cambiado respecto a la guía: el emparejado por
   nombre los encuentra, pero eso es justamente lo que queda "en duda".
+- **19-dic-2026, reglas nuevas** (`lib/guias-lector.js`, `tests/guias-reglas-19dic.test.js`):
+  el lector confundía el 9 con el 0; se relee SOLO el renglón del celular con el modelo
+  `eng` y solo dígitos (de 52 a 85 aciertos en 90 fotos; con `spa` no sirve). Orden: cédula →
+  celular exacto → celular 9/0 con nombre compatible → nombre (desempatan celular y
+  dirección) → dirección. Desde el 9/0 en adelante, solo propone.
+- Los pedidos se juzgan a la fecha de la GUÍA: nunca uno posterior, primero DESPACHO.
+- ☠️ Con prendas sin terminar no se registra sola y, si se asigna a mano, el pedido **no**
+  pasa a COMPLETADO (bitácora `ENVIO_PARCIAL`).
+- Para releer una foto: `celular` y `destinatario` a null en `inbox.guias_servientrega` y
+  «Procesar guías» (8 por vuelta).
 
 ### 13. Lo que se resuelve AL LEER solo existe en el HILO, no en el poll (oct-2026)
 

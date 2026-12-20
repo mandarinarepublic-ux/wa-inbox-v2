@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   extraerDeOcr, celularIgual90, celularesDeDireccion, renglonCelular, celularDeRenglon, esNuestro,
-  elegirPedido, desempatar, prendaLista,
+  elegirPedido, desempatar, prendaLista, mismoNombre, nombreCompatible,
 } from '../lib/guias-servientrega.js'
 
 const CABEZA = 'e QUITO\n+ QUITO NACIONES UNIDAS\nv\nE RODRIGO CASTILLO 1\n$ AV SHYRIS N40-69 Y AV GASPAR DE VILLAROEL\n'
@@ -46,6 +46,19 @@ test('ubica el renglón del celular aunque se haya leído cualquier cosa', () =>
   assert.equal(renglonCelular(['HOLA', 'MUNDO'], 'ALBORADA'), -1)
   assert.equal(celularDeRenglon('80999945873\n'), '0999945873')
   assert.equal(celularDeRenglon('12345'), '')
+})
+
+test('las partículas no hacen a dos personas la misma', () => {
+  assert.ok(!mismoNombre('Cristina De Los Angeles Chamorro Guerrero', 'PORTUGAL GUAMAN MARIA DE LOS ANGELES'))
+  assert.ok(!nombreCompatible('Juan De La Cruz', 'PEDRO DE LA TORRE'))
+  assert.ok(mismoNombre('María de los Ángeles Pincay', 'PINCAY VERA MARIA DE LOS ANGELES'))
+})
+
+test('renglones vacíos en medio y dirección pegada no esconden el nombre', () => {
+  const a = extraerDeOcr('E MARIA LISETH MOYA PUENTE\n\n5 098940071\n\n+ KM 15 1/2 VIA DAULE CALLE COBRE ROSAVIN', 'KM 15 1/2 VIA DAULE CALLE COBRE ROSAVIN BATERIAS')
+  assert.equal(a.nombre, 'MARIA LISETH MOYA PUENTE')
+  const b = extraerDeOcr(CABEZA + 'e\nE MARIA GABRIELA QUEZADA CORDOVA\n5 00s0sd1021\n+ AVPAJONAL PLAZA NOAHLOCAL7', 'AV PAJONAL PLAZA NOAH LOCAL 7')
+  assert.equal(b.nombre, 'MARIA GABRIELA QUEZADA CORDOVA')
 })
 
 const P = (pedido_id, estado_pedido, fecha_pedido) => ({ pedido_id, estado_pedido, fecha_pedido })
