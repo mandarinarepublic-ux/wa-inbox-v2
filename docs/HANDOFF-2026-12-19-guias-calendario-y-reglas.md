@@ -45,6 +45,6 @@ se buscan por el número de guía o de pedido.
 ## Ojo
 - El CRM no asigna por su cuenta: `POST /api/guias {accion:'asignar'}` le pasa la orden al inbox.
 - Nada corre solo: los pendientes se repasan al tocar «Procesar guías».
-- `todosItemsListos` del CRM (auto-avance a DESPACHO) **todavía cuenta la línea ENVIO**: un pedido
-  terminado puede quedarse EN_FABRICA por ella. El 19-dic había
-  21 así. No se tocó.
+- La línea ENVIO tampoco frena ya el paso a DESPACHO en el CRM (`lib/todosListos.js`, `5e886ed7`). De los
+  21 pedidos trabados, 2 pasaron a COMPLETADO y 17 a DESPACHO; faltan IND-XAV-6731 y 6934 (punto 3).
+  Erika debe decir cuáles de los 17 ya se entregaron: 9 estaban listos hace más de dos semanas.
