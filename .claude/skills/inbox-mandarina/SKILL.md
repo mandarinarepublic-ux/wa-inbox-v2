@@ -278,6 +278,13 @@ contradice + UN pedido posible. Todo lo demás queda con pedido propuesto y bot�
   «Procesar guías» (8 por vuelta).
 - El check de las sin asignar (nombre n de m, celular, cédula, % de dirección) sale de
   `lib/guias-pruebas.js` y se guarda en `pruebas` (jsonb); el CRM solo lo pinta. Explica, no decide.
+- **Una guía nunca va a un pedido creado DESPUÉS** (regla de Rodrigo, 19-dic-2026):
+  `guiaAntesDelPedido`, por día de Ecuador (el mismo día vale). Bloquea la automática, la
+  propuesta y la manual (`asignarGuia` responde con las dos fechas).
+- ☠️ El lector leyó "01-Nov" donde decía "11-Nov" en 6 guías. `fechaCreible` contrasta con la
+  guía del número anterior y la fecha del mensaje: los números de guía van en orden.
+- La línea "ENVIO" del pedido nunca pasa a LISTO y **no es una prenda** (`esLineaDeEnvio`):
+  hacía creer que faltaba algo por terminar.
 
 ### 13. Lo que se resuelve AL LEER solo existe en el HILO, no en el poll (oct-2026)
 

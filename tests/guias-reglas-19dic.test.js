@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   extraerDeOcr, celularIgual90, celularesDeDireccion, renglonCelular, celularDeRenglon, esNuestro,
-  elegirPedido, desempatar, prendaLista, mismoNombre, nombreCompatible,
+  elegirPedido, desempatar, prendaLista, mismoNombre, nombreCompatible, guiaAntesDelPedido, fechaCreible, esLineaDeEnvio,
 } from '../lib/guias-servientrega.js'
 
 const CABEZA = 'e QUITO\n+ QUITO NACIONES UNIDAS\nv\nE RODRIGO CASTILLO 1\n$ AV SHYRIS N40-69 Y AV GASPAR DE VILLAROEL\n'
@@ -115,4 +115,25 @@ test('completarPedido mira las prendas ANTES de pasar a COMPLETADO', () => {
   const src = fs.readFileSync(new URL('../lib/guias-registro.js', import.meta.url), 'utf8')
   const f = src.slice(src.indexOf('async function completarPedido'))
   assert.ok(f.indexOf('prendasPendientes(crm') > 0 && f.indexOf('prendasPendientes(crm') < f.indexOf("estado_pedido: 'COMPLETADO'"))
+})
+
+test('una guía no puede ser de un pedido creado después (por día de Ecuador)', () => {
+  const guia = Date.parse('2026-11-12T19:26:00-05:00')
+  assert.equal(guiaAntesDelPedido(guia, '2026-11-13T09:00:00-05:00'), true)
+  assert.equal(guiaAntesDelPedido(guia, '2026-11-12T23:30:00-05:00'), false)   // mismo día: se cargó más tarde
+  assert.equal(guiaAntesDelPedido(guia, '2026-11-06T10:00:00-05:00'), false)
+  assert.equal(guiaAntesDelPedido(guia, null), false)
+})
+
+test('la fecha mal leída se corrige con la guía anterior, o no se usa', () => {
+  const ant = '2026-11-11T00:15:00+00:00', msj = '2026-11-12T11:06:00-05:00'
+  assert.equal(fechaCreible('2026-11-01T19:30:00-05:00', ant, msj), '2026-11-11T19:30:00-05:00')
+  assert.equal(fechaCreible('2026-11-11T09:13:00-05:00', ant, msj), '2026-11-11T09:13:00-05:00')
+  assert.equal(fechaCreible('2026-12-11T09:13:00-05:00', ant, msj), '')
+  assert.equal(fechaCreible('2026-11-01T19:30:00-05:00', '', msj), '2026-11-01T19:30:00-05:00')
+})
+
+test('la línea del envío no es una prenda', () => {
+  for (const x of ['ENVIO', 'ENVÍO QUITO', ' envío servientrega provincia']) assert.ok(esLineaDeEnvio(x), x)
+  for (const x of ['HOODIE GAMER - ENVÍO GRATIS', 'BUZO', null]) assert.ok(!esLineaDeEnvio(x), String(x))
 })

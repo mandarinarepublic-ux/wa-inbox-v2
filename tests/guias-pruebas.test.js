@@ -48,3 +48,8 @@ test('dirección: la misma da alto, otra da bajo, y la ciudad o los rótulos no 
   assert.match(de(c, 'Dirección').texto, /retira en Servientrega/)
   assert.ok(fuerza([{ estado: 'si' }, { estado: 'medio' }, { estado: 'nd' }]) === 3)
 })
+
+test('el segundo teléfono guardado en la dirección también vale', () => {
+  const c = checksDeGuia({ celular: '0969785871', direccion: 'Fertisa mz 1354 solar 17, tel2 0982897694' }, { celulares: ['0982897694'] })
+  assert.deepEqual(de(c, 'Celular'), { dato: 'Celular', estado: 'si', texto: 'es el segundo teléfono del cliente' })
+})
