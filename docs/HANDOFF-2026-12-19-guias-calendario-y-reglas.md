@@ -24,6 +24,28 @@ se buscan por el número de guía o de pedido.
 **Datos de hoy:** 23 guías asignadas (14 + 6 + 3) y 6 pedidos ya despachados pasados a COMPLETADO
 (IND-XAV-6973, 6878, 6893, 6582, 6590, 6821). Quedan **29 sin asignar**.
 
+## CIERRE 20-dic: todo espera las respuestas de Rodrigo
+Los pendientes se le enviaron a Rodri VIP por WhatsApp (phone_id MANDI) como **C418 a C425**; las 8
+entregadas. Al 20-dic en la mañana **no ha contestado ninguna**. Para retomar:
+1. Leer sus ENTRANTES cuyo `raw->'context'->>'id'` sea el `wa_message_id` de una de las 8.
+2. Mirar antes el estado en la base: el loop de la ronda (VPS) también puede haber ejecutado la respuesta.
+3. Ejecutar y actualizar este archivo.
+
+| Consulta | Qué decide | Si contesta |
+|---|---|---|
+| C418 | guía 9037663773, pedido que no está en el CRM | preguntar a Xavier |
+| C419 | pago de IND-WEB-6900 | A: asignar 9038110090 · B: no |
+| C420 | ¿6934 duplica a 6731? y las 2 guías | 9038029093 → 6731, 9038068824 → 6940 |
+| C421 | cuáles de los 17 en DESPACHO ya se entregaron | pasarlos a COMPLETADO · A: preguntar a Erika |
+| C422 | saldo de $46 de IND-XAV-6452 (ya en COMPLETADO) | A: ya pagó, registrar · B: falta cobrar |
+| C423 | las 5 con fecha anterior al pedido | A: solo 9037498524 · B: todas · C: ninguna |
+| C424 | las 9 sin cliente en el CRM | asignar las que reconozca |
+| C425 | las 16 cuyo pedido ya tiene guía | A: dejarlas · B: cuáles sumar |
+
+Los 17 en DESPACHO (IND-XAV-): 6454, 6551, 6640, 6592, 6643, 6604, 6903, 6738, 6904, 6969, 7180, 7287,
+7116, 7277, 7291, 6985, 7325. Con saldo: 6903 ($3,50) y 6969 ($6,00).
+A Erika y a los clientes no se les ha escrito. También pasaron a COMPLETADO 6365 y 6452.
+
 ## Pendiente (lo decide Rodrigo)
 1. **9037663773**: parece de un pedido de ~32 prendas cerrado por chat el 6-nov que no aparece en el
    CRM. Preguntar a Xavier. No es IND-XAV-6183 (ese se recibió en octubre).
