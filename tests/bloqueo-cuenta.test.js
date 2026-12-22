@@ -2,7 +2,7 @@
 // banner solo puede apagarse con un envío que salió de verdad después del bloqueo.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { registrarBloqueo, liberarBloqueo, procesarEstadosCuenta, bloqueoVigente, diasParaVencer, revisarVencimientoToken } from '../lib/bloqueo-cuenta.js'
+import { registrarBloqueo, liberarBloqueo, procesarEstadosCuenta, bloqueoVigente, enlacePagoMeta, diasParaVencer, revisarVencimientoToken } from '../lib/bloqueo-cuenta.js'
 
 const DESDE = '2026-11-06T14:25:00.000Z'
 const seg = (iso) => Date.parse(iso) / 1000
@@ -32,6 +32,15 @@ test('el primer fallo de cuenta avisa, prende el panel y deja el banner', async 
   const b = await bloqueoVigente(d)
   assert.equal(b.codigo, 131042)
   assert.match(b.motivo, /PAGO PENDIENTE/)
+  // 22-dic-2026: el banner lleva el enlace de pago de ESTA cuenta.
+  assert.equal(b.enlacePago, enlacePagoMeta(131042))
+  assert.match(b.enlacePago, /^https:\/\/business\.facebook\.com\/billing_hub/)
+})
+
+test('un token vencido no ofrece pagar: el banner sale sin enlace', async () => {
+  const d = falso()
+  await registrarBloqueo(190, d)
+  assert.equal((await bloqueoVigente(d)).enlacePago, '')
 })
 
 test('50 fallos seguidos son UN solo aviso', async () => {
@@ -136,7 +145,6 @@ test('token: un error de Meta no se confunde con token por vencer', () => conTok
 
 // 26-nov-2026: el aviso de 131042 trae el enlace de pago de la WABA, escapado para HTML.
 test('el aviso de pago pendiente trae el enlace a la facturación de WhatsApp', async () => {
-  const { registrarBloqueo, enlacePagoMeta } = await import('../lib/bloqueo-cuenta.js')
   assert.match(enlacePagoMeta(131042, 'IND'), /asset_id=1043571971409840/)
   assert.match(enlacePagoMeta(131042, 'MANDI'), /asset_id=1250794910496982/)
   assert.equal(enlacePagoMeta(190, 'IND'), '')

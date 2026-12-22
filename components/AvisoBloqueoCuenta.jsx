@@ -37,6 +37,13 @@ export default function AvisoBloqueoCuenta() {
       fontSize:13, fontWeight:600, lineHeight:1.3, fontFamily:'Outfit,sans-serif',
     }}>
       🛑 NO está saliendo ningún mensaje: no le llegan a los clientes. {bloqueo.motivo}
+      {bloqueo.enlacePago && (
+        // El banner no captura toques; el enlace sí tiene que recibirlos.
+        <a href={bloqueo.enlacePago} target="_blank" rel="noopener noreferrer" style={{
+          pointerEvents:'auto', display:'inline-block', marginLeft:8, padding:'4px 12px',
+          borderRadius:6, background:'#fff', color:'#b91c1c', fontWeight:700, textDecoration:'underline',
+        }}>💳 Pagar en Meta</a>
+      )}
     </div>
   )
 }
