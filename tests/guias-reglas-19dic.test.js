@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {
   extraerDeOcr, celularIgual90, celularesDeDireccion, renglonCelular, celularDeRenglon, esNuestro,
-  elegirPedido, desempatar, prendaLista, mismoNombre, nombreCompatible, guiaAntesDelPedido, fechaCreible, esLineaDeEnvio,
+  elegirPedido, desempatar, prendaLista, guiaCierraPedido, mismoNombre, nombreCompatible, guiaAntesDelPedido, fechaCreible, esLineaDeEnvio,
 } from '../lib/guias-servientrega.js'
 
 const CABEZA = 'e QUITO\n+ QUITO NACIONES UNIDAS\nv\nE RODRIGO CASTILLO 1\n$ AV SHYRIS N40-69 Y AV GASPAR DE VILLAROEL\n'
@@ -110,7 +110,14 @@ test('prenda lista: misma regla que el CRM', () => {
   for (const s of ['', null, 'EN_PROCESO', 'ESTAMPADO:LISTO|BORDADO:EN_PROCESO']) assert.ok(!prendaLista(s), String(s))
 })
 
-// Guardia: un envío parcial no puede volver a cerrar el pedido.
+test('MANDARINA: la guía cierra el pedido aunque falten prendas; las demás tiendas no', () => {
+  for (const id of ['MAN-AND-7422', 'MAN-WEB-7264', ' man-jac-1 ']) assert.ok(guiaCierraPedido(id), id)
+  for (const id of ['IND-XAV-7177', 'IND-YAW-7539', '', null]) assert.ok(!guiaCierraPedido(id), String(id))
+  const src = fs.readFileSync(new URL('../lib/guias-registro.js', import.meta.url), 'utf8')
+  assert.match(src, /async function prendasPendientes\(crm, pedidoId\) \{\s+if \(guiaCierraPedido\(pedidoId\)\) return 0/)
+})
+
+// Guardia: un envío parcial (fuera de MANDARINA) no puede volver a cerrar el pedido.
 test('completarPedido mira las prendas ANTES de pasar a COMPLETADO', () => {
   const src = fs.readFileSync(new URL('../lib/guias-registro.js', import.meta.url), 'utf8')
   const f = src.slice(src.indexOf('async function completarPedido'))
