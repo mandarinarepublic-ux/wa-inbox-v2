@@ -242,6 +242,15 @@ test('acepta la hoja que manda el CRM', () => {
   )
 })
 
+test('acepta varias fotos, en orden, y rechaza todas si una no es de fiar', () => {
+  const b = JPG.slice(0, -4) + 'AAAA'
+  assert.deepStrictEqual(hojaDelCrm({ pedidoId: 'M1', imagen: JPG, imagenes: [JPG, b] }).imagenes, [JPG, b])
+  assert.strictEqual(hojaDelCrm({ pedidoId: 'M1', imagen: JPG }).imagenes, undefined)
+  for (const imagenes of [[JPG, 'https://evil.com/f.jpg'], [], 'x', null, Array(11).fill(JPG)]) {
+    assert.strictEqual(hojaDelCrm({ pedidoId: 'M1', imagen: JPG, imagenes }), null)
+  }
+})
+
 test('RECHAZA una hoja de otro origen', () => {
   // Lo esencial: `window` recibe `message` de cualquiera. Sin este filtro, una
   // página abierta en otra pestaña podría hacernos mandarle su foto a un cliente

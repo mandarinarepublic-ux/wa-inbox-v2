@@ -2889,7 +2889,8 @@ export default function App() {
     // Fuera de las 24 h WhatsApp no deja mandar una foto y Meta la rechaza sin
     // decir mucho. Mejor decirlo acá, con el nombre de la causa.
     if (!windowOpen) return { ok: false, error: 'la ventana de 24 h está cerrada' }
-    const peso = bytesDeDataUrl(hoja.imagen)
+    const fotos = hoja.imagenes || [hoja.imagen]
+    const peso = Math.max(...fotos.map(bytesDeDataUrl))
     if (peso > MAX_HOJA_BYTES) {
       return { ok: false, error: `la hoja pesa ${(peso / 1048576).toFixed(1)} MB y el inbox acepta hasta ${MAX_HOJA_BYTES / 1048576} MB` }
     }
@@ -2901,13 +2902,23 @@ export default function App() {
     const canal    = canalDeEnvio()
     const estadoDestino = estadoAlResponder(currentStatus)
     return encolar(telefono, async () => {
-      let archivo
+      let archivos
       try {
-        archivo = archivoDesdeDataUrl(hoja.imagen, `pedido-${hoja.pedidoId}.jpg`)
+        archivos = fotos.map((f, i) => archivoDesdeDataUrl(f, `pedido-${hoja.pedidoId}${fotos.length > 1 ? `-${i + 1}` : ''}.jpg`))
       } catch {
         return { ok: false, error: 'la imagen llegó dañada' }
       }
-      const res = await subirYEnviarFoto(telefono, nombre, archivo, canal)
+      // De una en una: así llegan en orden, y si una falla se sabe cuántas salieron.
+      let res, enviadas = 0
+      for (const archivo of archivos) {
+        res = await subirYEnviarFoto(telefono, nombre, archivo, canal)
+        if (!res?.ok) break
+        enviadas++
+      }
+      if (enviadas > 0 && enviadas < archivos.length) {
+        // `incierto`: no es «no se envió». El cliente ya tiene una parte.
+        return { ok: false, incierto: true, error: `salió a medias: el cliente recibió ${enviadas} de ${archivos.length} (${res?.error || 'WhatsApp no aceptó la siguiente'}). Mándale las que faltan` }
+      }
       if (res?.ok) {
         await changeStatus(telefono, estadoDestino, canal)
         // El `load` que pinta la foto lo hace `handleEnviarHojaPedido`, y recién
