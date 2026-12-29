@@ -1,12 +1,13 @@
 'use client'
 import React, { useState, useEffect, useCallback } from 'react'
-import { listarConsultasMandi } from '@/lib/api-client'
+import { listarConsultasMandi, descartarConsulta } from '@/lib/api-client'
 import { MARCA, botonesDe, esCelular, hace, esperaRespuesta } from '@/lib/consultas-mandi'
 
 // ── Pestaña 🙋 de lo que la ronda necesita que alguien decida ─────────────────
 // ⚠️ IDÉNTICO en wa-inbox-next e ind-inbox-next: los textos, números y colores de cada
 // marca salen de MARCA (lib/consultas-mandi.js). Solo INFORMA: los botones abren
-// WhatsApp con el inicio de la respuesta. Apenas responde, sale de la página.
+// WhatsApp con el inicio de la respuesta. Apenas responde, sale de la página. Lo único
+// que se decide aquí es 🗑️ Descartar.
 
 const K = MARCA.colores
 const CRM_PEDIDO = (id) => `https://crm.apps.mandarinaec.com/dashboard/pedido/${encodeURIComponent(id)}`
@@ -100,7 +101,31 @@ function CajaContacto({ contacto, guardar }) {
   )
 }
 
-function Tarjeta({ c, contacto }) {
+// 🗑️ Ya no hace falta responderla. Pregunta antes: un toque sin querer la borraría.
+function BotonDescartar({ codigo, alDescartar }) {
+  const [paso, setPaso] = useState('') // '' · 'seguro' · 'enviando'
+  const [error, setError] = useState('')
+  const gris = { ...boton, border: `1px solid ${K.borde}`, background: 'transparent', color: K.suave, cursor: 'pointer' }
+  const descartar = async () => {
+    setPaso('enviando'); setError('')
+    try { await descartarConsulta(codigo); alDescartar(codigo) } catch (e) { setError(e.message); setPaso('') }
+  }
+  if (!paso) return (
+    <>
+      <button onClick={() => setPaso('seguro')} style={{ ...gris, marginLeft: 'auto' }}>🗑️ Descartar</button>
+      {error && <span role="alert" style={{ fontSize: 13, color: '#ef4444' }}>⚠️ {error}</span>}
+    </>
+  )
+  return (
+    <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto', fontSize: 13, color: K.suave }}>
+      ¿Quitarla sin responder?
+      <button onClick={descartar} disabled={paso === 'enviando'} style={{ ...gris, border: '1px solid #ef444488', color: '#f87171' }}>{paso === 'enviando' ? 'Descartando…' : 'Sí, descartar'}</button>
+      <button onClick={() => setPaso('')} disabled={paso === 'enviando'} style={gris}>No</button>
+    </span>
+  )
+}
+
+function Tarjeta({ c, contacto, alDescartar }) {
   const celular = esCelular(navigator.userAgent)
   const pago = c.tipo === 'PAGO'
   const horas = (Date.now() - new Date(c.creada_en).getTime()) / 3600000
@@ -130,6 +155,7 @@ function Tarjeta({ c, contacto }) {
         })}
         {c.foto_url && <a href={c.foto_url} target="_blank" rel="noreferrer" style={{ ...boton, border: `1px solid ${K.borde}`, color: K.suave }}>📷 Ver foto</a>}
         {c.pedido_id && <a href={CRM_PEDIDO(c.pedido_id)} target="_blank" rel="noreferrer" style={{ ...boton, border: `1px solid ${K.borde}`, color: K.suave }}>🔗 {c.pedido_id}</a>}
+        <BotonDescartar codigo={c.codigo} alDescartar={alDescartar} />
       </div>
     </div>
   )
@@ -151,6 +177,9 @@ export default function PendientesMandi({ active, onCuantas }) {
     } catch (e) { setError(e.message) } finally { setCargando(false) }
   }, [onCuantas])
 
+  // Sale al instante, sin esperar a la recarga.
+  const alDescartar = (codigo) => { setDatos(d => ({ ...d, consultas: d.consultas.filter(c => c.codigo !== codigo) })); cargar() }
+
   // Abierta: cada minuto. Cerrada: cada 5, solo para el contador de la pestaña.
   // Con la ventana del navegador oculta no pide nada; al volver, se pone al día.
   useEffect(() => {
@@ -171,7 +200,7 @@ export default function PendientesMandi({ active, onCuantas }) {
           <button onClick={cargar} disabled={cargando} aria-label="Recargar" title="Recargar" style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${K.borde}`, background: 'transparent', color: K.suave, cursor: 'pointer', fontFamily: 'inherit' }}>{cargando ? '…' : '🔄'}</button>
         </div>
         <div style={{ fontSize: 12, color: K.tenue, marginTop: 4, lineHeight: 1.5 }}>
-          Lo que {MARCA.loop} necesita que decidas. Toca el botón, completa la respuesta en WhatsApp y envíala: la tarjeta se borra de aquí.
+          Lo que {MARCA.loop} necesita que decidas. Toca el botón, completa la respuesta en WhatsApp y envíala: la tarjeta se borra de aquí. Si ya no hace falta, descártala.
         </div>
         {error && <div style={{ marginTop: 10, color: '#ef4444', fontSize: 13 }}>⚠️ {error}{datos && '. Lo de abajo puede estar desactualizado.'}</div>}
         {!esCelular(navigator.userAgent) && hayExtension() && <CajaContacto contacto={contacto} guardar={guardarContacto} />}
@@ -183,7 +212,7 @@ export default function PendientesMandi({ active, onCuantas }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
           {!datos && cargando && <div style={{ color: K.tenue, fontSize: 13 }}>Cargando…</div>}
           {datos && !consultas.length && <div style={{ color: '#4ade80', fontSize: 14, padding: '20px 0' }}>✅ No hay nada pendiente de tu respuesta.</div>}
-          {consultas.map(c => <Tarjeta key={c.codigo} c={c} contacto={contacto} />)}
+          {consultas.map(c => <Tarjeta key={c.codigo} c={c} contacto={contacto} alDescartar={alDescartar} />)}
         </div>
         {!esCelular(navigator.userAgent) && !extensionAlDia() && <DescargarExtension />}
       </div>
