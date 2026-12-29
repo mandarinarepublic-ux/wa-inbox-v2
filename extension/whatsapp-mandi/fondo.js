@@ -19,14 +19,13 @@ async function abrirChat(nombre) {
   if (abierto()) return { resultado: 'ya-abierto' }
   const lista = document.querySelector('#pane-side')
   if (!lista) return { resultado: 'sin-lista' }
-  const titulos = [...lista.querySelectorAll('span[title]')]
-  const filas = new Map()
-  for (const s of titulos) {
-    if (limpio(s.title) !== buscado) continue
-    filas.set(s.closest('[role="listitem"], [role="row"]') || s, s)
-  }
-  if (filas.size !== 1) return { resultado: 'no-encontrado', titulos: titulos.length, coinciden: filas.size }
-  const [chat] = filas.values()
+  // ☠️ Solo el PRIMER título de cada fila, que es el nombre. La vista previa del último
+  // mensaje también lleva `title`: un cliente que escriba este nombre no debe coincidir.
+  const filas = [...lista.querySelectorAll('[role="listitem"], [role="row"]')]
+  const titulos = [...new Set(filas.map(f => f.querySelector('span[title]')).filter(Boolean))]
+  const iguales = titulos.filter(s => limpio(s.title) === buscado)
+  if (iguales.length !== 1) return { resultado: 'no-encontrado', filas: filas.length, titulos: titulos.length, coinciden: iguales.length }
+  const [chat] = iguales
   const r = chat.getBoundingClientRect()
   const donde = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }
   chat.dispatchEvent(new PointerEvent('pointerdown', { ...donde, buttons: 1 }))
