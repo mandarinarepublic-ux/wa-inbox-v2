@@ -4,5 +4,8 @@ document.documentElement.dataset.extensionWhatsapp = chrome.runtime.getManifest(
 document.addEventListener('mandi:ir-a-whatsapp', () => {
   // Al actualizar o quitar la extensión, esta copia queda huérfana hasta refrescar.
   if (!chrome.runtime?.id) { delete document.documentElement.dataset.extensionWhatsapp; return }
-  chrome.runtime.sendMessage({ accion: 'ir-a-whatsapp' }).catch(() => {})
+  // El resultado queda en la página solo para diagnosticar (cuentas, sin nombres).
+  chrome.runtime.sendMessage({ accion: 'ir-a-whatsapp' })
+    .then((r) => { document.documentElement.dataset.extensionResultado = JSON.stringify(r || null) })
+    .catch(() => {})
 })

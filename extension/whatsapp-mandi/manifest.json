@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Mandi → WhatsApp abierto",
-  "version": "1.3.0",
-  "description": "Desde Pendientes de Mandi, te pasa al WhatsApp Web que ya tienes abierto, sin recargarlo. No lee tus chats ni envía nada.",
+  "version": "1.4.0",
+  "description": "Desde Pendientes de Mandi, te pasa al WhatsApp Web que ya tienes abierto, sin recargarlo, y le hace clic al chat de Mandi. No lee tus mensajes ni envía nada.",
   "minimum_chrome_version": "121",
+  "permissions": ["scripting"],
   "host_permissions": ["https://web.whatsapp.com/*"],
   "background": { "service_worker": "fondo.js" },
   "content_scripts": [

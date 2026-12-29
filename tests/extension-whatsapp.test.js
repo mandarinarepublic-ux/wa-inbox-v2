@@ -18,7 +18,7 @@ test('la extensión solo toca el inbox y WhatsApp Web, y la página conoce su ve
   const pagina = fs.readFileSync(new URL('../components/PendientesMandi.jsx', import.meta.url), 'utf8')
   assert.ok(pagina.includes(`VERSION_EXTENSION = '${m.version}'`), 'la versión de la página y la del manifest no coinciden')
   assert.deepEqual(m.host_permissions, ['https://web.whatsapp.com/*'])
-  assert.equal(m.permissions, undefined)   // sin `scripting`: no corre nada dentro de WhatsApp
+  assert.deepEqual(m.permissions, ['scripting'])   // solo para hacer clic en el chat de Mandi
   assert.deepEqual(m.content_scripts.flatMap(c => c.matches), ['https://inbox.apps.mandarinaec.com/*'])
 })
 
