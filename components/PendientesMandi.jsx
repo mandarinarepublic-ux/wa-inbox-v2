@@ -15,13 +15,13 @@ const boton = { padding: '9px 14px', borderRadius: 10, fontWeight: 800, fontSize
 // botón además pasa a la pestaña de WhatsApp ya abierta; sin ella, solo copia.
 const hayExtension = () => Boolean(document.documentElement.dataset.extensionWhatsapp)
 // ⚠️ Igual a la "version" de extension/whatsapp-mandi/manifest.json (hay prueba).
-const VERSION_EXTENSION = '1.2.0'
+const VERSION_EXTENSION = '1.3.0'
 const extensionAlDia = () => document.documentElement.dataset.extensionWhatsapp === VERSION_EXTENSION
 
 function DescargarExtension() {
   return (
     <details style={{ marginTop: 26, fontSize: 12, color: '#7c8ba1', lineHeight: 1.6 }}>
-      <summary style={{ cursor: 'pointer' }}>{hayExtension() ? '🧩 Hay una versión nueva de la extensión de WhatsApp' : '🧩 ¿Quieres que el botón te lleve al chat de Mandi en el WhatsApp que ya tienes abierto?'}</summary>
+      <summary style={{ cursor: 'pointer' }}>{hayExtension() ? '🧩 Hay una versión nueva de la extensión de WhatsApp' : '🧩 ¿Quieres que el botón te lleve al WhatsApp que ya tienes abierto?'}</summary>
       <ol style={{ margin: '8px 0 0', paddingLeft: 20 }}>
         <li><a href="/extension-whatsapp.zip" download style={{ color: '#25d366', fontWeight: 700 }}>Descarga la extensión</a> y {hayExtension() ? 'reemplaza los archivos de la carpeta que ya tenías' : 'descomprímela en una carpeta que no vayas a borrar'}.</li>
         <li>En Chrome abre <b style={{ color: '#94a3b8', userSelect: 'all' }}>chrome://extensions</b> y {hayExtension() ? 'toca la flecha circular ↻ de la extensión.' : 'prende «Modo de desarrollador».'}</li>
@@ -43,10 +43,10 @@ function BotonCopiar({ b, estilo }) {
   }, [estado])
   const copiar = async () => {
     try { await navigator.clipboard.writeText(b.copia); setEstado('ok') } catch { setEstado('fallo'); return }
-    if (hayExtension()) document.dispatchEvent(new CustomEvent('mandi:ir-a-whatsapp', { detail: b.copia }))
+    if (hayExtension()) document.dispatchEvent(new CustomEvent('mandi:ir-a-whatsapp'))
   }
   if (estado === 'fallo') return <span style={{ fontSize: 13, color: '#f59e0b' }}>No se pudo copiar. Escribe: <b style={{ userSelect: 'all' }}>{b.copia.trim()}</b></span>
-  return <button onClick={copiar} title={b.copia} style={{ ...estilo, cursor: 'pointer' }}>{estado === 'ok' ? (extensionAlDia() ? '✅ Listo en WhatsApp: completa y envía' : '✅ Copiado: pégalo en WhatsApp') : b.textoCompu}</button>
+  return <button onClick={copiar} title={b.copia} style={{ ...estilo, cursor: 'pointer' }}>{estado === 'ok' ? '✅ Copiado: pégalo en WhatsApp' : b.textoCompu}</button>
 }
 
 function Tarjeta({ c }) {
