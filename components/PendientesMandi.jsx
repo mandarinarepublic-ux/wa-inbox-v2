@@ -11,6 +11,24 @@ const ROSA = '#f472b6'
 const CRM_PEDIDO = (id) => `https://crm.apps.mandarinaec.com/dashboard/pedido/${encodeURIComponent(id)}`
 const boton = { padding: '9px 14px', borderRadius: 10, fontWeight: 800, fontSize: 13, textDecoration: 'none', fontFamily: 'Outfit,sans-serif' }
 
+// La extensión (extension/whatsapp-mandi) deja esta marca en la página. Con ella, el
+// botón además pasa a la pestaña de WhatsApp ya abierta; sin ella, solo copia.
+const hayExtension = () => Boolean(document.documentElement.dataset.extensionWhatsapp)
+
+function DescargarExtension() {
+  return (
+    <details style={{ marginTop: 26, fontSize: 12, color: '#7c8ba1', lineHeight: 1.6 }}>
+      <summary style={{ cursor: 'pointer' }}>🧩 ¿Quieres que el botón te lleve al WhatsApp que ya tienes abierto?</summary>
+      <ol style={{ margin: '8px 0 0', paddingLeft: 20 }}>
+        <li><a href="/extension-whatsapp.zip" download style={{ color: '#25d366', fontWeight: 700 }}>Descarga la extensión</a> y descomprímela en una carpeta que no vayas a borrar.</li>
+        <li>En Chrome abre <b style={{ color: '#94a3b8', userSelect: 'all' }}>chrome://extensions</b> y prende «Modo de desarrollador».</li>
+        <li>Toca «Cargar descomprimida» y elige la carpeta <b style={{ color: '#94a3b8' }}>whatsapp-mandi</b>.</li>
+        <li>Refresca el inbox.</li>
+      </ol>
+    </details>
+  )
+}
+
 // En la compu: copia la referencia y lo dice. Si el navegador no deja copiar, muestra
 // el texto para hacerlo a mano (nunca un "copiado" falso).
 function BotonCopiar({ b, estilo }) {
@@ -21,7 +39,8 @@ function BotonCopiar({ b, estilo }) {
     return () => clearTimeout(t)
   }, [estado])
   const copiar = async () => {
-    try { await navigator.clipboard.writeText(b.copia); setEstado('ok') } catch { setEstado('fallo') }
+    try { await navigator.clipboard.writeText(b.copia); setEstado('ok') } catch { setEstado('fallo'); return }
+    if (hayExtension()) document.dispatchEvent(new CustomEvent('mandi:ir-a-whatsapp'))
   }
   if (estado === 'fallo') return <span style={{ fontSize: 13, color: '#f59e0b' }}>No se pudo copiar. Escribe: <b style={{ userSelect: 'all' }}>{b.copia.trim()}</b></span>
   return <button onClick={copiar} title={b.copia} style={{ ...estilo, cursor: 'pointer' }}>{estado === 'ok' ? '✅ Copiado: pégalo en WhatsApp' : b.textoCompu}</button>
@@ -108,6 +127,7 @@ export default function PendientesMandi({ active, onCuantas }) {
           {datos && !consultas.length && <div style={{ color: '#4ade80', fontSize: 14, padding: '20px 0' }}>✅ Mandi no necesita nada de ti.</div>}
           {consultas.map(c => <Tarjeta key={c.codigo} c={c} />)}
         </div>
+        {!esCelular(navigator.userAgent) && !hayExtension() && <DescargarExtension />}
       </div>
     </div>
   )

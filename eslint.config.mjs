@@ -70,4 +70,6 @@ export default [
       'react-hooks/rules-of-hooks': 'warn',
     },
   },
+  // `chrome` solo existe dentro de la extensión: en el resto sigue siendo un error.
+  { files: ['extension/**/*.js'], languageOptions: { globals: { chrome: 'readonly' } } },
 ]

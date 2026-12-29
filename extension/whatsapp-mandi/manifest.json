@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Mandi → WhatsApp abierto",
+  "version": "1.0.0",
+  "description": "Desde Pendientes de Mandi, te lleva a la pestaña de WhatsApp Web que ya tienes abierta. No lee tus chats.",
+  "minimum_chrome_version": "121",
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": { "service_worker": "fondo.js" },
+  "content_scripts": [
+    { "matches": ["https://inbox.apps.mandarinaec.com/*"], "js": ["inbox.js"] }
+  ]
+}
