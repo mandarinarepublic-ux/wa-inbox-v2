@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { botonesDe, esCelular, leerRespuesta, conRespuestas, esperaRodrigo, hace } from '../lib/consultas-mandi.js'
+import { MARCA, botonesDe, esCelular, leerRespuesta, conRespuestas, esperaRespuesta, hace } from '../lib/consultas-mandi.js'
 
 const textoDe = (url) => new URL(url).searchParams.get('text')
 const c = (codigo, extra = {}) => ({ codigo, tipo: codigo[0] === 'P' ? 'PAGO' : 'CONSULTA', creada_en: '2026-12-28T10:00:00Z', wa_message_id: 'wa-' + codigo, ...extra })
@@ -9,6 +9,11 @@ const m = (texto, extra = {}) => ({ id: 'r1', fecha: '2026-12-28T11:00:00Z', tip
 test('los botones dejan la respuesta empezada, con el espacio para seguir', () => {
   assert.deepEqual(botonesDe(c('C701')).map(b => textoDe(b.url)), ['RESPUESTA C701: '])
   assert.deepEqual(botonesDe(c('P201')).map(b => textoDe(b.url)), ['PAGO P201: confirmado', 'PAGO P201: '])
+})
+
+test('el celular abre el chat del número de esta marca', () => {
+  for (const b of botonesDe(c('P201'))) assert.equal(new URL(b.url).pathname, '/' + MARCA.numero)
+  assert.notEqual(MARCA.numero, MARCA.vip)
 })
 
 test('en la compu copia exactamente lo mismo que abre el celular', () => {
@@ -48,12 +53,12 @@ test('una foto citando sí es respuesta, y van en orden', () => {
   assert.deepEqual(a.respuestas.map(r => r.media_url || r.texto), ['x.jpg', 'dos'])
 })
 
-test('respondida sale de la página; vuelve solo si Mandi se trabó después', () => {
+test('respondida sale de la página; vuelve solo si la ronda se trabó después', () => {
   const r = { respuestas: [{ fecha: '2026-12-28T11:00:00Z' }] }
-  assert.equal(esperaRodrigo({ respuestas: [] }), true)
-  assert.equal(esperaRodrigo(r), false)
-  assert.equal(esperaRodrigo({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T11:05:00Z' }), true)
-  assert.equal(esperaRodrigo({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T10:55:00Z' }), false)
+  assert.equal(esperaRespuesta({ respuestas: [] }), true)
+  assert.equal(esperaRespuesta(r), false)
+  assert.equal(esperaRespuesta({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T11:05:00Z' }), true)
+  assert.equal(esperaRespuesta({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T10:55:00Z' }), false)
 })
 
 test('hace', () => {

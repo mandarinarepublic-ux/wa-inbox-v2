@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { listarConsultas, abrirConsulta, cerrarConsulta, trabarConsulta, anotarEnvio } from '@/lib/consultas-registro'
 
-// 🙋 Pendientes de Mandi. Detrás del candado del middleware: la pantalla entra con
+// 🙋 Consultas de la ronda. Detrás del candado del middleware: la pantalla entra con
 // la sesión y la ronda con su token. Ver lib/consultas-mandi.js.
-//   GET                                      → las abiertas + respuestas de Rodrigo
+//   GET                                      → las abiertas + respuestas
 //   POST { accion:'abrir', tipo, pregunta… }  → { codigo }
 //   POST { accion:'enviada', codigo, wamid }  → qué WhatsApp le llegó
 //   POST { accion:'motivo', codigo, motivo }  → respondida, pero trabada

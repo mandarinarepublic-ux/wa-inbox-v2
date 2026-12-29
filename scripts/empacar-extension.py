@@ -1,4 +1,5 @@
 # Arma public/extension-whatsapp.zip desde extension/whatsapp-mandi.
+# ⚠️ La extensión es UNA para los dos inbox: copiar la carpeta al otro repo y empacar allá también.
 # Correr después de tocar la extensión: python scripts/empacar-extension.py
 # Va SIN comprimir y con fecha fija: mismo código = mismo zip, y la prueba
 # tests/extension-whatsapp.test.js puede ver que no quedó viejo.

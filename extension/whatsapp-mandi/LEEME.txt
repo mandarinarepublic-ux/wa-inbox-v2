@@ -1,16 +1,17 @@
-MANDI -> WHATSAPP ABIERTO
+INBOX -> WHATSAPP ABIERTO (sirve para Mandarina e IND)
 
 Instalar (una vez en cada compu):
  1. Descomprime este zip en una carpeta que NO vayas a borrar (por ejemplo, Documentos).
  2. En Chrome abre  chrome://extensions
  3. Prende "Modo de desarrollador" (arriba a la derecha).
  4. Toca "Cargar descomprimida" y elige la carpeta whatsapp-mandi.
- 5. Refresca el inbox.
+ 5. Refresca el inbox y escribe en la cajita como tienes guardado el contacto.
+ 6. Fija ese chat arriba en WhatsApp.
 
 Actualizar a una version nueva:
  1. Descarga el zip y reemplaza los archivos de esa misma carpeta.
  2. En chrome://extensions toca la flecha circular de la extension.
  3. Refresca el inbox.
 
-Si se te pierde: se descarga otra vez en el inbox, pestana MANDI PREGUNTA.
-El codigo esta en el proyecto del inbox, carpeta extension/whatsapp-mandi.
+Si se te pierde: se descarga otra vez en el inbox, pestana MANDI PREGUNTA (Mandarina) o CONSULTAS (IND).
+El codigo esta en el proyecto de cada inbox, carpeta extension/whatsapp-mandi.

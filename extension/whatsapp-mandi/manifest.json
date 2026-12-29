@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Mandi → WhatsApp abierto",
-  "version": "1.4.1",
-  "description": "Desde Pendientes de Mandi, te pasa al WhatsApp Web que ya tienes abierto, sin recargarlo, y le hace clic al chat de Mandi. No lee tus mensajes ni envía nada.",
+  "name": "Inbox → WhatsApp abierto",
+  "version": "1.5.0",
+  "description": "Desde las consultas del inbox (Mandarina e IND), te pasa al WhatsApp Web que ya tienes abierto, sin recargarlo, y abre el chat que guardaste. No lee tus mensajes ni envía nada.",
   "minimum_chrome_version": "121",
   "permissions": ["scripting"],
   "host_permissions": ["https://web.whatsapp.com/*"],
   "background": { "service_worker": "fondo.js" },
   "content_scripts": [
-    { "matches": ["https://inbox.apps.mandarinaec.com/*"], "js": ["inbox.js"] }
+    { "matches": ["https://inbox.apps.mandarinaec.com/*", "https://ind-inbox.apps.mandarinaec.com/*"], "js": ["inbox.js"] }
   ]
 }
