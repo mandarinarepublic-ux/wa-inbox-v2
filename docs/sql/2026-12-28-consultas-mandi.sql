@@ -40,3 +40,7 @@ create trigger consultas_mandi_codigo before insert on inbox.consultas_mandi
 grant select, insert, update on inbox.consultas_mandi to service_role;
 grant usage on sequence inbox.consultas_c_seq, inbox.consultas_p_seq to service_role;
 revoke all on inbox.consultas_mandi from anon, authenticated;
+
+-- 29-dic-2026, migración `consultas_mandi_motivo_en`. Cuándo se trabó: una
+-- respuesta POSTERIOR vuelve a sacar la tarjeta de la página.
+alter table inbox.consultas_mandi add column if not exists motivo_en timestamptz;

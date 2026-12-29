@@ -1,11 +1,11 @@
 'use client'
 import React, { useState, useEffect, useCallback } from 'react'
 import { listarConsultasMandi } from '@/lib/api-client'
-import { botonesDe, hace } from '@/lib/consultas-mandi'
+import { botonesDe, hace, esperaRodrigo } from '@/lib/consultas-mandi'
 
 // ── Pestaña 🙋 PENDIENTES DE MANDI ────────────────────────────────────────────
 // Lo que Mandi necesita que Rodrigo decida. Solo INFORMA: los botones abren
-// WhatsApp con el inicio de la respuesta, y Mandi la quita cuando ya lo ejecutó.
+// WhatsApp con el inicio de la respuesta. Apenas responde, sale de la página.
 
 const ROSA = '#f472b6'
 const CRM_PEDIDO = (id) => `https://crm.apps.mandarinaec.com/dashboard/pedido/${encodeURIComponent(id)}`
@@ -13,7 +13,6 @@ const boton = { padding: '9px 14px', borderRadius: 10, fontWeight: 800, fontSize
 
 function Tarjeta({ c }) {
   const pago = c.tipo === 'PAGO'
-  const ultima = c.respuestas[c.respuestas.length - 1]
   const horas = (Date.now() - new Date(c.creada_en).getTime()) / 3600000
   return (
     <div style={{ background: '#0d1828', border: `1px solid ${c.motivo ? '#f59e0b88' : '#1e2d3d'}`, borderRadius: 12, padding: '12px 14px' }}>
@@ -27,11 +26,7 @@ function Tarjeta({ c }) {
       </div>
       {c.detalle && <div style={{ marginTop: 5, fontSize: 13, color: '#94a3b8', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.45 }}>{c.detalle}</div>}
       <div style={{ marginTop: 7, fontSize: 15, color: '#e2e8f0', fontWeight: 700, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.4 }}>{c.pregunta}</div>
-      {c.motivo ? (
-        <div style={{ marginTop: 8, fontSize: 13, color: '#f59e0b' }}>⚠️ Respondiste, pero falta: {c.motivo}</div>
-      ) : ultima && (
-        <div style={{ marginTop: 8, fontSize: 13, color: '#4ade80', overflowWrap: 'anywhere' }}>⏳ Ya respondiste{ultima.texto ? `: "${ultima.texto.slice(0, 160)}"` : ''}. Mandi lo hace en su siguiente ronda.</div>
-      )}
+      {c.motivo && <div style={{ marginTop: 8, fontSize: 13, color: '#f59e0b', overflowWrap: 'anywhere' }}>⚠️ Falta algo más: {c.motivo}</div>}
       {!c.wa_message_id && <div style={{ marginTop: 8, fontSize: 12, color: '#f59e0b' }}>📵 Esta no te llegó por WhatsApp.</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 11, flexWrap: 'wrap', alignItems: 'center' }}>
         {botonesDe(c).map(b => (
@@ -56,7 +51,7 @@ export default function PendientesMandi({ active, onCuantas }) {
     setCargando(true)
     try {
       const d = await listarConsultasMandi()
-      setDatos(d); setError(''); onCuantas?.(d.consultas.length)
+      setDatos(d); setError(''); onCuantas?.(d.consultas.filter(esperaRodrigo).length)
     } catch (e) { setError(e.message) } finally { setCargando(false) }
   }, [onCuantas])
 
@@ -71,7 +66,7 @@ export default function PendientesMandi({ active, onCuantas }) {
   }, [active, cargar])
 
   if (!active) return null
-  const consultas = datos?.consultas || []
+  const consultas = (datos?.consultas || []).filter(esperaRodrigo)
   return (
     <div style={{ flex: 1, overflowY: 'auto', height: '100%', background: '#080d14' }}>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '22px 16px 60px' }}>
@@ -80,7 +75,7 @@ export default function PendientesMandi({ active, onCuantas }) {
           <button onClick={cargar} disabled={cargando} aria-label="Recargar" title="Recargar" style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #1e2d3d', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontFamily: 'inherit' }}>{cargando ? '…' : '🔄'}</button>
         </div>
         <div style={{ fontSize: 12, color: '#7c8ba1', marginTop: 4, lineHeight: 1.5 }}>
-          Lo que Mandi necesita que decidas. El botón abre WhatsApp con la respuesta empezada; sale de aquí cuando Mandi ya lo hizo.
+          Lo que Mandi necesita que decidas. El botón abre WhatsApp con la respuesta empezada; al enviarla, la tarjeta se borra de aquí.
         </div>
         {error && <div style={{ marginTop: 10, color: '#ef4444', fontSize: 13 }}>⚠️ {error}{datos && '. Lo de abajo puede estar desactualizado.'}</div>}
         {datos && !datos.whatsappAbierto && (

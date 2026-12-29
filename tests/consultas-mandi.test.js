@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { botonesDe, leerRespuesta, conRespuestas, hace } from '../lib/consultas-mandi.js'
+import { botonesDe, leerRespuesta, conRespuestas, esperaRodrigo, hace } from '../lib/consultas-mandi.js'
 
 const textoDe = (url) => new URL(url).searchParams.get('text')
 const c = (codigo, extra = {}) => ({ codigo, tipo: codigo[0] === 'P' ? 'PAGO' : 'CONSULTA', creada_en: '2026-12-28T10:00:00Z', wa_message_id: 'wa-' + codigo, ...extra })
@@ -40,6 +40,14 @@ test('una foto citando sí es respuesta, y van en orden', () => {
   const [a] = conRespuestas([c('C701')], [
     m('RESPUESTA C701: dos', { fecha: '2026-12-28T12:00:00Z' }), m('', { tipo: 'imagen', media_url: 'x.jpg', cita: 'wa-C701' })])
   assert.deepEqual(a.respuestas.map(r => r.media_url || r.texto), ['x.jpg', 'dos'])
+})
+
+test('respondida sale de la página; vuelve solo si Mandi se trabó después', () => {
+  const r = { respuestas: [{ fecha: '2026-12-28T11:00:00Z' }] }
+  assert.equal(esperaRodrigo({ respuestas: [] }), true)
+  assert.equal(esperaRodrigo(r), false)
+  assert.equal(esperaRodrigo({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T11:05:00Z' }), true)
+  assert.equal(esperaRodrigo({ ...r, motivo: 'falta talla', motivo_en: '2026-12-28T10:55:00Z' }), false)
 })
 
 test('hace', () => {
