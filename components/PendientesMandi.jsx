@@ -15,7 +15,7 @@ const boton = { padding: '9px 14px', borderRadius: 10, fontWeight: 800, fontSize
 // botón además pasa a la pestaña de WhatsApp ya abierta; sin ella, solo copia.
 const hayExtension = () => Boolean(document.documentElement.dataset.extensionWhatsapp)
 // ⚠️ Igual a la "version" de extension/whatsapp-mandi/manifest.json (hay prueba).
-const VERSION_EXTENSION = '1.1.0'
+const VERSION_EXTENSION = '1.2.0'
 const extensionAlDia = () => document.documentElement.dataset.extensionWhatsapp === VERSION_EXTENSION
 
 function DescargarExtension() {
