@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { botonesDe, leerRespuesta, conRespuestas, esperaRodrigo, hace } from '../lib/consultas-mandi.js'
+import { botonesDe, esCelular, leerRespuesta, conRespuestas, esperaRodrigo, hace } from '../lib/consultas-mandi.js'
 
 const textoDe = (url) => new URL(url).searchParams.get('text')
 const c = (codigo, extra = {}) => ({ codigo, tipo: codigo[0] === 'P' ? 'PAGO' : 'CONSULTA', creada_en: '2026-12-28T10:00:00Z', wa_message_id: 'wa-' + codigo, ...extra })
@@ -9,6 +9,12 @@ const m = (texto, extra = {}) => ({ id: 'r1', fecha: '2026-12-28T11:00:00Z', tip
 test('los botones dejan la respuesta empezada, con el espacio para seguir', () => {
   assert.deepEqual(botonesDe(c('C701')).map(b => textoDe(b.url)), ['RESPUESTA C701: '])
   assert.deepEqual(botonesDe(c('P201')).map(b => textoDe(b.url)), ['PAGO P201: confirmado', 'PAGO P201: '])
+})
+
+test('en la compu copia exactamente lo mismo que abre el celular', () => {
+  for (const b of [...botonesDe(c('P201')), ...botonesDe(c('C701'))]) assert.equal(b.copia, textoDe(b.url))
+  assert.equal(esCelular('Mozilla/5.0 (Linux; Android 16; SM-S938B) Chrome/143 Mobile'), true)
+  assert.equal(esCelular('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143'), false)
 })
 
 test('lo que arma el botón lo entiende el lector', () => {

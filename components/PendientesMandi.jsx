@@ -1,7 +1,7 @@
 'use client'
 import React, { useState, useEffect, useCallback } from 'react'
 import { listarConsultasMandi } from '@/lib/api-client'
-import { botonesDe, hace, esperaRodrigo } from '@/lib/consultas-mandi'
+import { botonesDe, esCelular, hace, esperaRodrigo } from '@/lib/consultas-mandi'
 
 // ── Pestaña 🙋 PENDIENTES DE MANDI ────────────────────────────────────────────
 // Lo que Mandi necesita que Rodrigo decida. Solo INFORMA: los botones abren
@@ -11,7 +11,24 @@ const ROSA = '#f472b6'
 const CRM_PEDIDO = (id) => `https://crm.apps.mandarinaec.com/dashboard/pedido/${encodeURIComponent(id)}`
 const boton = { padding: '9px 14px', borderRadius: 10, fontWeight: 800, fontSize: 13, textDecoration: 'none', fontFamily: 'Outfit,sans-serif' }
 
+// En la compu: copia la referencia y lo dice. Si el navegador no deja copiar, muestra
+// el texto para hacerlo a mano (nunca un "copiado" falso).
+function BotonCopiar({ b, estilo }) {
+  const [estado, setEstado] = useState('')
+  useEffect(() => {
+    if (estado !== 'ok') return
+    const t = setTimeout(() => setEstado(''), 4000)
+    return () => clearTimeout(t)
+  }, [estado])
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(b.copia); setEstado('ok') } catch { setEstado('fallo') }
+  }
+  if (estado === 'fallo') return <span style={{ fontSize: 13, color: '#f59e0b' }}>No se pudo copiar. Escribe: <b style={{ userSelect: 'all' }}>{b.copia.trim()}</b></span>
+  return <button onClick={copiar} title={b.copia} style={{ ...estilo, cursor: 'pointer' }}>{estado === 'ok' ? '✅ Copiado: pégalo en WhatsApp' : b.textoCompu}</button>
+}
+
 function Tarjeta({ c }) {
+  const celular = esCelular(navigator.userAgent)
   const pago = c.tipo === 'PAGO'
   const horas = (Date.now() - new Date(c.creada_en).getTime()) / 3600000
   return (
@@ -29,12 +46,15 @@ function Tarjeta({ c }) {
       {c.motivo && <div style={{ marginTop: 8, fontSize: 13, color: '#f59e0b', overflowWrap: 'anywhere' }}>⚠️ Falta algo más: {c.motivo}</div>}
       {!c.wa_message_id && <div style={{ marginTop: 8, fontSize: 12, color: '#f59e0b' }}>📵 Esta no te llegó por WhatsApp.</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 11, flexWrap: 'wrap', alignItems: 'center' }}>
-        {botonesDe(c).map(b => (
-          <a key={b.id} href={b.url} target="_blank" rel="noreferrer" style={{
+        {botonesDe(c).map(b => {
+          const estilo = {
             ...boton, background: b.id === 'confirmar' ? '#059669' : 'rgba(37,211,102,.14)',
             border: '1px solid rgba(37,211,102,.45)', color: b.id === 'confirmar' ? '#fff' : '#25d366',
-          }}>{b.texto}</a>
-        ))}
+          }
+          return celular
+            ? <a key={b.id} href={b.url} target="_blank" rel="noreferrer" style={estilo}>{b.texto}</a>
+            : <BotonCopiar key={b.id} b={b} estilo={estilo} />
+        })}
         {c.foto_url && <a href={c.foto_url} target="_blank" rel="noreferrer" style={{ ...boton, border: '1px solid #1e2d3d', color: '#94a3b8' }}>📷 Ver foto</a>}
         {c.pedido_id && <a href={CRM_PEDIDO(c.pedido_id)} target="_blank" rel="noreferrer" style={{ ...boton, border: '1px solid #1e2d3d', color: '#94a3b8' }}>🔗 {c.pedido_id}</a>}
       </div>
@@ -75,7 +95,7 @@ export default function PendientesMandi({ active, onCuantas }) {
           <button onClick={cargar} disabled={cargando} aria-label="Recargar" title="Recargar" style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #1e2d3d', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontFamily: 'inherit' }}>{cargando ? '…' : '🔄'}</button>
         </div>
         <div style={{ fontSize: 12, color: '#7c8ba1', marginTop: 4, lineHeight: 1.5 }}>
-          Lo que Mandi necesita que decidas. El botón abre WhatsApp con la respuesta empezada; al enviarla, la tarjeta se borra de aquí.
+          Lo que Mandi necesita que decidas. Toca el botón, completa la respuesta en el WhatsApp de Mandi y envíala: la tarjeta se borra de aquí.
         </div>
         {error && <div style={{ marginTop: 10, color: '#ef4444', fontSize: 13 }}>⚠️ {error}{datos && '. Lo de abajo puede estar desactualizado.'}</div>}
         {datos && !datos.whatsappAbierto && (
