@@ -31,6 +31,7 @@ import SocialInbox from '@/components/SocialInbox'
 import Contactos, { PlantillaModal } from '@/components/Contactos'
 import Automatizaciones from '@/components/Automatizaciones'
 import Guias from '@/components/Guias'
+import PendientesMandi from '@/components/PendientesMandi'
 import PushToggle from '@/components/PushToggle'
 import AvisoSesion from '@/components/AvisoSesion'
 import AvisoBloqueoCuenta from '@/components/AvisoBloqueoCuenta'
@@ -67,6 +68,7 @@ const SocialInboxMemo = React.memo(SocialInbox)
 const ContactosMemo = React.memo(Contactos)
 const AutomatizacionesMemo = React.memo(Automatizaciones)
 const GuiasMemo = React.memo(Guias)
+const PendientesMandiMemo = React.memo(PendientesMandi)
 const FlujosMemo = React.memo(Flujos)
 
 // ── Ancho del panel derecho: UNA sola fuente ──────────────────────
@@ -266,7 +268,8 @@ export default function App() {
   // la misma vista de chat y solo cambia el canal. REPUBLIC antes leía WhatsApp
   // Web con una extensión de Chrome y un launcher en localhost:3098; ahora es
   // Cloud API como MANDI. Ver lib/canales.js.
-  const [linea, setLinea] = useState('MANDI') // 'MANDI' | 'REPUBLIC' | 'SOCIAL' | 'CONTACTOS' | 'AUTO' | 'FLUJOS' | 'GUIAS'
+  const [linea, setLinea] = useState('MANDI') // 'MANDI' | 'REPUBLIC' | 'SOCIAL' | 'CONTACTOS' | 'AUTO' | 'FLUJOS' | 'GUIAS' | 'CONSULTAS'
+  const [consultasMandi, setConsultasMandi] = useState(0) // contador de la pestaña 🙋
   // ☠️ FLUJOS NO SE MONTA HASTA QUE ALGUIEN ENTRA. Las demás pestañas viven
   // montadas detrás con `display:none`, pero esa es justo la forma de que un
   // `next/dynamic` NO ahorre nada: el trozo de React Flow (~150 kB gz) se
@@ -2413,7 +2416,7 @@ export default function App() {
     // Solo con el chat de WhatsApp a la vista: en SOCIAL / CONTACTOS /
     // AUTOMATIZACIONES / FLUJOS el chat sigue montado detrás, y pegar ahí dejaría una
     // foto encolada en una conversación que ni se está viendo.
-    if (!activeConv || ['SOCIAL', 'CONTACTOS', 'AUTO', 'FLUJOS', 'GUIAS'].includes(linea)) return
+    if (!activeConv || ['SOCIAL', 'CONTACTOS', 'AUTO', 'FLUJOS', 'GUIAS', 'CONSULTAS'].includes(linea)) return
     const alPegarEnLaPagina = (e) => {
       const el = e.target
       const escribiendo = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
@@ -3257,6 +3260,7 @@ export default function App() {
             { id:'AUTO',     label:'AUTOS',    icon:'⚙️', color:'#f59e0b', sub:'Reglas' },
             { id:'FLUJOS',   label:'FLUJOS',   icon:'🧭', color:'#a78bfa', sub:'Lienzo' },
             { id:'GUIAS',    label:'GUÍAS',    icon:'🚚', color:'#10b981', sub:'Servientrega' },
+            { id:'CONSULTAS',label:'MANDI PREGUNTA',icon:'🙋', color:'#f472b6', sub:'Pendientes', badge: consultasMandi, title:'Pendientes de Mandi: lo que espera que decidas' },
           ].map(({ id, label, icon, color, sub, badge = 0, title, armado = false }) => (
             <button key={id} onClick={() => { if (cambiarLinea(id)) recordarLinea(id) }} title={title || label} style={{
               padding:'4px 16px', border:'none', cursor:'pointer', flexShrink:0, whiteSpace:'nowrap',
@@ -4039,6 +4043,11 @@ export default function App() {
         {/* 🚚 GUÍAS de Servientrega → CRM (components/Guias.jsx) */}
         <div style={{ flex:1, display: linea === 'GUIAS' ? 'flex' : 'none', overflow:'hidden', height:'100%' }}>
           <GuiasMemo active={linea === 'GUIAS'} />
+        </div>
+
+        {/* 🙋 PENDIENTES DE MANDI (components/PendientesMandi.jsx) */}
+        <div style={{ flex:1, display: linea === 'CONSULTAS' ? 'flex' : 'none', overflow:'hidden', height:'100%' }}>
+          <PendientesMandiMemo active={linea === 'CONSULTAS'} onCuantas={setConsultasMandi} />
         </div>
 
         </div>{/* fin app-shell */}
